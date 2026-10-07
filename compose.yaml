@@ -1,0 +1,33 @@
+services:
+    postgres-server:
+        image: postgres:18.6-alpine3.24
+        environment:
+            - POSTGRES_USER=user
+            - POSTGRES_PASSWORD=${POSTGRES_SERVER_PASSWORD}
+            - POSTGRES_DB=postgres_server
+        ports:
+            - "5432:5432"
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U user -d postgres_server"]
+            interval: 5s
+            timeout: 5s
+            retries: 5
+        volumes:
+            - postgres-server-volume:/var/lib/postgresql
+            - ./database/init-dbs.sql:/docker-entrypoint-initdb.d/init-dbs.sql:z
+
+    migration-scholarship:
+        image: migrate/migrate
+        depends_on:
+            postgres-server:
+                condition: service_healthy
+        volumes:
+            - ./database/migration/scholarship:/migrations:z
+        command:
+            - -path=/migrations
+            - -database=postgres://user:${POSTGRES_SERVER_PASSWORD}@postgres-server:5432/scholarship_db?sslmode=disable
+            - up
+            
+
+volumes:
+    postgres-server-volume:
