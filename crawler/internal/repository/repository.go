@@ -32,10 +32,7 @@ func (repository *repository) InsertScholarship(scholarship models.Scholarship) 
 		)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 		`,
-		scholarship.Name, scholarship.University, scholarship.Nation, scholarship.Rank, scholarship.Specialization,
-		scholarship.CoverageType, scholarship.Amount, scholarship.IncludesLiving,
-		scholarship.MinGPA, scholarship.MinIELTS, scholarship.RequiredExams,
-		scholarship.Deadline,
+		scholarship.Name, scholarship.University, scholarship.Rank, scholarship.Metadata, scholarship.Deadline,
 	).Scan(&newId)
 	if err != nil {
 		return err
