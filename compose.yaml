@@ -29,7 +29,9 @@ services:
             - up
             
     crawler-service:
-        build: ./crawler
+        build: 
+            context: ./crawler
+            dockerfile: Containerfile
         depends_on:
             postgres-server:
                 condition: service_started
