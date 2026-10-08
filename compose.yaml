@@ -28,6 +28,12 @@ services:
             - -database=postgres://user:${POSTGRES_SERVER_PASSWORD}@postgres-server:5432/scholarship_db?sslmode=disable
             - up
             
+    crawler-service:
+        build: ./crawler
+        depends_on:
+            postgres-server:
+        environment:
+            - DATABASE_URL="postgres://username:${POSTGRES_SERVER_PASSWORD}@postgres:5432/$sdbw"
 
 volumes:
     postgres-server-volume:
