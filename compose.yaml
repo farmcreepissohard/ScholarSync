@@ -32,8 +32,9 @@ services:
         build: ./crawler
         depends_on:
             postgres-server:
+                condition: service_started
         environment:
-            - DATABASE_URL="postgres://username:${POSTGRES_SERVER_PASSWORD}@postgres:5432/$sdbw"
+            - DATABASE_URL=postgres://user:${POSTGRES_SERVER_PASSWORD}@postgres-server:5432/scholarship_db
 
 volumes:
     postgres-server-volume:
