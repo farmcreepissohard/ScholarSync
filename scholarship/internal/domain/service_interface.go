@@ -1,0 +1,7 @@
+package domain
+
+import "scholarship/internal/model"
+
+type Service interface {
+	Search(model.ScholarshipFilterDto) error
+}

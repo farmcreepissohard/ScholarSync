@@ -1,3 +1,33 @@
 package main
 
-func main() {}
+import (
+	"context"
+	"log"
+	"os"
+	"scholarship/internal/repository"
+
+	"github.com/elastic/go-elasticsearch/v9"
+	"github.com/redis/go-redis/v9"
+)
+
+func main() {
+	rdb := redis.NewClient(&redis.Options{
+		Addr:     os.Getenv("REDIS_DB_ADDRESS"),
+		Password: os.Getenv("REDIS_DB_PASSWORD"),
+		DB:       0,
+	})
+	defer rdb.Close()
+
+	es, err := elasticsearch.NewTyped(
+		elasticsearch.WithAddresses("http://localhost:9200"),
+	)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer es.Close(context.Background())
+
+	baseRepo := repository.NewBaseRepository(es)
+	cacheRepo := repository.NewCacheRepository(rdb)
+	repo := repository.NewProxyRepository(cacheRepo, baseRepo)
+
+}
