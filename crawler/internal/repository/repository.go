@@ -3,7 +3,8 @@ package repository
 import (
 	"context"
 	"crawler/internal/model"
-	"fmt"
+	"encoding/json"
+	"log"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -25,16 +26,20 @@ func (repository *repository) InsertScholarship(scholarship model.Scholarship) e
 	err := repository.dbpool.QueryRow(
 		context.Background(),
 		`
-		INSERT INTO scholarships (name, university, rank, metadata, deadline)
+		INSERT INTO scholarships (name, university, ranks, metadata, deadline)
 		VALUES ($1, $2, $3, $4, $5)
 		RETURNING id
 		`,
-		scholarship.Name, scholarship.University, scholarship.Rank, scholarship.Metadata, scholarship.Deadline,
+		scholarship.Name, scholarship.University, scholarship.Ranks, scholarship.Metadata, scholarship.Deadline,
 	).Scan(&newId)
 	if err != nil {
-		fmt.Println("[Repository] insert error: ", err)
+		log.Println("[FAILED] [Repository] insert error: ", err)
+		json, _ := json.Marshal(scholarship)
+		log.Println("[FAILED] [Repository] value failed to json: ", string(json))
 		return err
 	}
+
+	log.Println("[SUCCESSFUL] [Repository] value id: ", newId)
 
 	return nil
 }
