@@ -52,6 +52,49 @@ func (service *service) scrapFromScholars4Dev() []model.Scholarship {
 
 	var scholarships []model.Scholarship
 
+	reUni := regexp.MustCompile(`(?is)Host Institution\(s\):\s*(.*?)(?:\n|Field|Level)`)
+	reDead := regexp.MustCompile(`(?i)Deadline:\s*(.*?)(?:\n|Course)`)
+	reD := regexp.MustCompile(`\d{1,2} [a-zA-Z]{3} \d{4}`)
+	reNation := regexp.MustCompile(`(?i)Study in:\s*([^\n]+)`)
+	reDescription := regexp.MustCompile(`(?is)Brief description:\s*(.*?)(?:Host\s*Institution)`)
+	reTargetGroup := regexp.MustCompile(`(?is)Target\s*group(?:\(s\))?:\s*(.*?)(?:\n\s*(?:Scholarship\s*value|Scholarship\s*inclusion|Eligibility|$))`)
+
+	dc := c.Clone()
+
+	dc.OnHTML("div.post", func(e *colly.HTMLElement) {
+		item := e.Request.Ctx.GetAny("item").(*model.Scholarship)
+		metaMap := e.Request.Ctx.GetAny("metaMap").(map[string]interface{})
+
+		content := e.ChildText(".entry")
+
+		university := ""
+		matchUni := reUni.FindStringSubmatch(content)
+		if len(matchUni) > 1 {
+			university = strings.TrimSpace(matchUni[1])
+		}
+
+		description := ""
+		matchDescription := reDescription.FindStringSubmatch(content)
+		if len(matchDescription) > 1 {
+			description = strings.TrimSpace(matchDescription[1])
+		}
+
+		targetGroup := ""
+		matchTargetGroup := reTargetGroup.FindStringSubmatch(content)
+		if len(matchTargetGroup) > 1 {
+			targetGroup = strings.TrimSpace(matchTargetGroup[1])
+		}
+
+		metaMap["description"] = description
+		metaMap["target_group"] = targetGroup
+
+		metaBytes, _ := json.Marshal(metaMap)
+		item.Metadata = json.RawMessage(metaBytes)
+		item.University = university
+
+		scholarships = append(scholarships, *item)
+	})
+
 	c.OnHTML("div.post", func(e *colly.HTMLElement) {
 		id := e.Attr("id")
 		name := e.ChildText("h2 a")
@@ -59,22 +102,13 @@ func (service *service) scrapFromScholars4Dev() []model.Scholarship {
 
 		content := e.ChildText(".entry")
 
-		university := "Invalid"
-		reUni := regexp.MustCompile(`(?i)Institution(?:\(s\))?:\s*(.*?)(?:\n|Level)`)
-		matchUni := reUni.FindStringSubmatch(content)
-		if len(matchUni) > 1 {
-			university = strings.TrimSpace(matchUni[1])
-		}
-
 		rawDeadline := ""
-		reDead := regexp.MustCompile(`(?i)Deadline:\s*(.*?)(?:\n|Course)`)
 		matchDead := reDead.FindStringSubmatch(content)
 		if len(matchDead) > 1 {
 			rawDeadline = strings.TrimSpace(matchDead[1])
 		}
-
 		var deadline time.Time
-		cleanDateMatch := regexp.MustCompile(`\d{1,2} [a-zA-Z]{3} \d{4}`).FindString(rawDeadline)
+		cleanDateMatch := reD.FindString(rawDeadline)
 		if cleanDateMatch != "" {
 			parsedTime, err := time.Parse("02 Jan 2006", cleanDateMatch)
 			if err == nil {
@@ -83,12 +117,6 @@ func (service *service) scrapFromScholars4Dev() []model.Scholarship {
 		}
 
 		ranks := []string{}
-		// reRank := regexp.MustCompile(`(?i)(?:Level|Degree)(?:s)?(?:\/.*?)?:\s*(.*?)(?:\n|Target)`)
-		// matchRank := reRank.FindStringSubmatch(content)
-		// if len(matchRank) > 1 {
-		// } else {
-
-		// }
 		contentLower := strings.ToLower(content)
 		if strings.Contains(contentLower, "bachelor") || strings.Contains(contentLower, "undergraduate") {
 			ranks = append(ranks, "BACHELOR")
@@ -99,9 +127,14 @@ func (service *service) scrapFromScholars4Dev() []model.Scholarship {
 		if strings.Contains(contentLower, "phd") || strings.Contains(contentLower, "doctor") || strings.Contains(contentLower, "fellowship") {
 			ranks = append(ranks, "DOCTOR")
 		}
-
 		if len(ranks) == 0 {
 			ranks = append(ranks, "NON_DEGREE")
+		}
+
+		nation := ""
+		matchNation := reNation.FindStringSubmatch(content)
+		if len(matchNation) > 1 {
+			nation = strings.TrimSpace(matchNation[1])
 		}
 
 		metaMap := map[string]interface{}{
@@ -109,18 +142,20 @@ func (service *service) scrapFromScholars4Dev() []model.Scholarship {
 			"raw_deadline": rawDeadline,
 			"scraped_at":   time.Now().Format(time.RFC3339),
 		}
-		metaBytes, _ := json.Marshal(metaMap)
 
 		item := model.Scholarship{
-			Id:         id,
-			Name:       name,
-			University: university,
-			Ranks:      ranks,
-			Deadline:   deadline,
-			Metadata:   json.RawMessage(metaBytes),
+			Id:       id,
+			Name:     name,
+			Ranks:    ranks,
+			Nation:   nation,
+			Deadline: deadline,
 		}
 
-		scholarships = append(scholarships, item)
+		ctx := colly.NewContext()
+		ctx.Put("item", &item)
+		ctx.Put("metaMap", metaMap)
+
+		dc.Request("GET", link, nil, ctx, nil)
 	})
 
 	c.OnRequest(func(r *colly.Request) {
