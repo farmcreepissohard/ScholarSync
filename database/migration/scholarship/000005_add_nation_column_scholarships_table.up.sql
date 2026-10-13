@@ -1,0 +1,2 @@
+ALTER TABLE scholarships
+ADD COLUMN nation VARCHAR(50) NOT NULL;
