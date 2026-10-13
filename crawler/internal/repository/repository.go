@@ -26,11 +26,11 @@ func (repository *repository) InsertScholarship(scholarship model.Scholarship) e
 	err := repository.dbpool.QueryRow(
 		context.Background(),
 		`
-		INSERT INTO scholarships (name, university, ranks, metadata, deadline)
-		VALUES ($1, $2, $3, $4, $5)
+		INSERT INTO scholarships (name, university, ranks, nation, metadata, deadline)
+		VALUES ($1, $2, $3, $4, $5, $6)
 		RETURNING id
 		`,
-		scholarship.Name, scholarship.University, scholarship.Ranks, scholarship.Metadata, scholarship.Deadline,
+		scholarship.Name, scholarship.University, scholarship.Ranks, scholarship.Nation, scholarship.Metadata, scholarship.Deadline,
 	).Scan(&newId)
 	if err != nil {
 		log.Println("[FAILED] [Repository] insert error: ", err)

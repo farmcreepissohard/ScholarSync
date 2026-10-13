@@ -10,6 +10,7 @@ type Scholarship struct {
 	Name       string          `json:"name"`
 	University string          `json:"university"`
 	Ranks      []string        `json:"ranks"`
+	Nation     string          `json:"nation"`
 	Deadline   time.Time       `json:"deadline"`
 	Metadata   json.RawMessage `json:"metadata"`
 }

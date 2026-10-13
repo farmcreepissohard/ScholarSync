@@ -16,6 +16,27 @@ services:
             - postgres-server-volume:/var/lib/postgresql
             - ./database/init-dbs.sql:/docker-entrypoint-initdb.d/init-dbs.sql:z
 
+    elastic-search:
+        image: docker.elastic.co/elasticsearch/elasticsearch:9.5.5
+        environment:
+            - discovery.type=single-node
+            - xpack.security.enabled=false
+            - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+        ports:
+            - "9200:9200"
+        depends_on:
+            postgres_server:
+                condition: service_started
+
+    kibana:
+        image: docker.elastic.co/kibana/kibana:9.5.5
+        environment:
+            - ELASTICSEARCH_HOSTS=http://elastic-search:9200
+        ports:
+            - "5601:5601"
+        depends_on:
+            - elastic-search
+
     migration-scholarship:
         image: migrate/migrate
         depends_on:
