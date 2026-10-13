@@ -6,31 +6,52 @@ import (
 	"crawler/internal/service"
 	"log"
 	"os"
+	"time"
 
 	"github.com/gocolly/colly/v2"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/joho/godotenv"
 )
 
+func retryConnection(ctx context.Context, dbUrl string) *pgxpool.Pool {
+	var dbpool *pgxpool.Pool
+	var err error
+
+	for i := range 5 {
+		dbpool, err = pgxpool.New(ctx, dbUrl)
+		if err == nil {
+			err = dbpool.Ping(ctx)
+			if err == nil {
+				return dbpool
+			}
+		}
+		log.Println("Retry connect to database: ", i, " time(s), try on ", 1<<i, " seconds")
+		time.Sleep((1 << i) * time.Second)
+	}
+
+	if err != nil {
+		log.Fatalln("Unable to connect to database: ", err)
+	}
+
+	return nil
+}
+
 func main() {
+
+	if err := godotenv.Load(); err != nil {
+		log.Println("No .env file found, relying on environment variables")
+	}
+
 	dbUrl := os.Getenv("DATABASE_URL")
 	if dbUrl == "" {
-		// fmt.Println("DATABASE_URL is not set")
-		log.Fatal("DATABASE_URL is not set")
+		log.Fatalln("DATABASE_URL is not set")
 	}
 
 	ctx := context.Background()
 
-	dbpool, err := pgxpool.New(ctx, dbUrl)
-	if err != nil {
-		// fmt.Println("Unable to connect to database: ", err)
-		log.Fatal("Unable to connect to database %v\n", err)
-	}
-	defer dbpool.Close()
+	dbpool := retryConnection(ctx, dbUrl)
 
-	if err := dbpool.Ping(ctx); err != nil {
-		// fmt.Println("Ping failed: ", err)
-		log.Fatalf("Ping failed: %v\n", err)
-	}
+	defer dbpool.Close()
 
 	colly := colly.NewCollector(
 		colly.AllowedDomains("www.scholars4dev.com"),

@@ -82,26 +82,26 @@ func (service *service) scrapFromScholars4Dev() []model.Scholarship {
 			}
 		}
 
-		rank := "N/A"
-		reRank := regexp.MustCompile(`(?i)(?:Level|Degree)(?:s)?(?:\/.*?)?:\s*(.*?)(?:\n|Target)`)
-		matchRank := reRank.FindStringSubmatch(content)
-		if len(matchRank) > 1 {
-			rank = strings.TrimSpace(matchRank[1])
-		} else {
-			contentLower := strings.ToLower(content)
-			var ranks []string
-			if strings.Contains(contentLower, "bachelor") || strings.Contains(contentLower, "undergraduate") {
-				ranks = append(ranks, "Bachelor")
-			}
-			if strings.Contains(contentLower, "master") || strings.Contains(contentLower, "postgraduate") {
-				ranks = append(ranks, "Master")
-			}
-			if strings.Contains(contentLower, "phd") || strings.Contains(contentLower, "doctor") || strings.Contains(contentLower, "fellowship") {
-				ranks = append(ranks, "PhD")
-			}
-			if len(ranks) > 0 {
-				rank = strings.Join(ranks, ", ")
-			}
+		ranks := []string{}
+		// reRank := regexp.MustCompile(`(?i)(?:Level|Degree)(?:s)?(?:\/.*?)?:\s*(.*?)(?:\n|Target)`)
+		// matchRank := reRank.FindStringSubmatch(content)
+		// if len(matchRank) > 1 {
+		// } else {
+
+		// }
+		contentLower := strings.ToLower(content)
+		if strings.Contains(contentLower, "bachelor") || strings.Contains(contentLower, "undergraduate") {
+			ranks = append(ranks, "BACHELOR")
+		}
+		if strings.Contains(contentLower, "master") || strings.Contains(contentLower, "postgraduate") {
+			ranks = append(ranks, "MASTER")
+		}
+		if strings.Contains(contentLower, "phd") || strings.Contains(contentLower, "doctor") || strings.Contains(contentLower, "fellowship") {
+			ranks = append(ranks, "DOCTOR")
+		}
+
+		if len(ranks) == 0 {
+			ranks = append(ranks, "NON_DEGREE")
 		}
 
 		metaMap := map[string]interface{}{
@@ -115,7 +115,7 @@ func (service *service) scrapFromScholars4Dev() []model.Scholarship {
 			Id:         id,
 			Name:       name,
 			University: university,
-			Rank:       rank,
+			Ranks:      ranks,
 			Deadline:   deadline,
 			Metadata:   json.RawMessage(metaBytes),
 		}
