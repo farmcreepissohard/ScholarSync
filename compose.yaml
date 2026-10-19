@@ -25,7 +25,7 @@ services:
         ports:
             - "9200:9200"
         volumes:
-            - elastic-search-volume::/usr/share/elasticsearch/data
+            - elastic-search-volume:/usr/share/elasticsearch/data
         healthcheck:
             test: ["CMD-SHELL", "curl -s http://localhost:9200 >/dev/null || exit 1"]
             interval: 10s
