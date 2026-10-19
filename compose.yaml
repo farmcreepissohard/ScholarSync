@@ -75,6 +75,11 @@ services:
             - RABBITMQ_DEFAULT_PASS=${RABBITMQ_PASSWORD}
         volumes:
             - "rabbitmq-volume:/var/lib/rabbitmq"
+        healthcheck:
+            test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+            interval: 10s
+            timeout: 5s
+            retries: 5
 
 volumes:
     postgres-server-volume:
