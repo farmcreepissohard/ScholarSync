@@ -2,6 +2,7 @@ package service
 
 import (
 	"crawler/internal/model"
+	"crawler/internal/publisher"
 	"crawler/internal/repository"
 	"encoding/json"
 	"fmt"
@@ -20,10 +21,11 @@ type Service interface {
 type service struct {
 	colly      *colly.Collector
 	repository repository.Repository
+	publisher  publisher.ScholarshipPublisher
 }
 
-func NewService(colly *colly.Collector, repository repository.Repository) Service {
-	return &service{colly: colly, repository: repository}
+func NewService(colly *colly.Collector, repository repository.Repository, publisher publisher.ScholarshipPublisher) Service {
+	return &service{colly: colly, repository: repository, publisher: publisher}
 }
 
 func (service *service) CrawlData() error {
@@ -38,10 +40,11 @@ func (service *service) CrawlData() error {
 		// }
 		// fmt.Println(i, " : ", string(js))
 
-		err := service.repository.InsertScholarship(v)
+		scholarship, err := service.repository.InsertScholarship(&v)
 		if err != nil {
 			return err
 		}
+		service.publisher.PublishScholarshipToESIndex(*scholarship)
 	}
 
 	return nil

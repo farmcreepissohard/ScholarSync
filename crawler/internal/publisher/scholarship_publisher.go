@@ -1,0 +1,41 @@
+package publisher
+
+import (
+	"context"
+	"crawler/internal/model"
+	"encoding/json"
+	"log"
+
+	"github.com/rabbitmq/amqp091-go"
+)
+
+type ScholarshipPublisher interface {
+	PublishScholarshipToESIndex(model.Scholarship)
+}
+
+type scholarshipPublisher struct {
+	ch *amqp091.Channel
+}
+
+func NewScholarshipPublisher(ch *amqp091.Channel) ScholarshipPublisher {
+	return &scholarshipPublisher{ch: ch}
+}
+
+func (s *scholarshipPublisher) PublishScholarshipToESIndex(m model.Scholarship) {
+	q, err := s.ch.QueueDeclare("ES_index", false, false, false, false, nil)
+	if err != nil {
+		log.Fatal("[Publish] Meessage queue declare error: ", err)
+	}
+
+	jsonBytes, err := json.Marshal(m)
+	if err != nil {
+		log.Fatal("[Publish] convert to json error")
+	}
+
+	if err := s.ch.PublishWithContext(context.Background(), "", q.Name, false, false, amqp091.Publishing{
+		ContentType: "text/plain",
+		Body:        jsonBytes,
+	}); err != nil {
+		log.Fatal("[Publish] Publish scholarship error: ", err)
+	}
+}
