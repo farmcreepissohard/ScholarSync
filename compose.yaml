@@ -63,7 +63,20 @@ services:
                 condition: service_started
         environment:
             - DATABASE_URL=postgres://user:${POSTGRES_SERVER_PASSWORD}@postgres-server:5432/scholarship_db
+            - RABBITMQ_URL=amqp://user:${RABBITMQ_PASSWORD}@loalhost:5672
+
+    rabbitmq:
+        image: rabbitmq:4.3.6-management
+        ports:
+            - "5672:5672"
+            - "15672:5672"
+        environment:
+            - RABBITMQ_DEFAULT_USER=user
+            - RABBITMQ_DEFAULT_PASS=${RABBITMQ_PASSWORD}
+        volumes:
+            - "rabbitmq-volume:/var/lib/rabbitmq"
 
 volumes:
     postgres-server-volume:
     elastic-search-volume:
+    rabbitmq-volume:
