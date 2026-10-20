@@ -58,7 +58,7 @@ services:
         image: rabbitmq:4.3.6-management
         ports:
             - "5672:5672"
-            - "15672:5672"
+            - "15672:15672"
         environment:
             - RABBITMQ_DEFAULT_USER=user
             - RABBITMQ_DEFAULT_PASS=${RABBITMQ_PASSWORD}
@@ -78,12 +78,12 @@ services:
             dockerfile: Containerfile
         depends_on:
             postgres-server:
-                condition: service_started
+                condition: service_healthy
             rabbitmq:
                 condition: service_healthy
         environment:
             - DATABASE_URL=postgres://user:${POSTGRES_SERVER_PASSWORD}@postgres-server:5432/scholarship_db
-            - RABBITMQ_URL=amqp://user:${RABBITMQ_PASSWORD}@loalhost:5672
+            - RABBITMQ_URL=amqp://user:${RABBITMQ_PASSWORD}@rabbitmq:5672
 
     sync-worker-service:
         build:
@@ -96,9 +96,11 @@ services:
                 condition: service_started
             elastic-search:
                 condition: service_healthy
+            rabbitmq:
+                condition: service_healthy
         environment:
-            - RABBITMQ_URL=amqp://user:${RABBITMQ_PASSWORD}@localhost:5672
-            - ELASTIC_SEARCH_URL=http://localhost:9200
+            - RABBITMQ_URL=amqp://user:${RABBITMQ_PASSWORD}@rabbitmq:5672
+            - ELASTIC_SEARCH_URL=http://elastic-search:9200
 
 volumes:
     postgres-server-volume:
