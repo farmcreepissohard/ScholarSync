@@ -90,7 +90,7 @@ services:
             context: ./sync-worker
             dockerfile: Containerfile
         depends_on:
-            postgres_server:
+            postgres-server:
                 condition: service_started
             crawler-service:
                 condition: service_started
