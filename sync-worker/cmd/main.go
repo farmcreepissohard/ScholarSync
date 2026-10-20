@@ -1,18 +1,28 @@
 package main
 
 import (
+	"context"
 	"log"
 	"os"
 	"sync-worker/internal/consumer"
 	"sync-worker/internal/repository"
 	"sync-worker/internal/service"
 
+	"github.com/elastic/go-elasticsearch/v9"
 	"github.com/rabbitmq/amqp091-go"
 )
 
 func main() {
 
-	repository := repository.NewRepository()
+	es, err := elasticsearch.NewTyped(
+		elasticsearch.WithAddresses(os.Getenv("ELASTIC_SEARCH_URL")),
+	)
+	if err != nil {
+		log.Fatal("[Sync Worker] Elastic Search init error: ", err)
+	}
+	defer es.Close(context.Background())
+
+	repository := repository.NewRepository(es)
 
 	service := service.NewService(repository)
 
