@@ -10,7 +10,7 @@ import (
 )
 
 type Repository interface {
-	InsertScholarship(scholarship model.Scholarship) error
+	InsertScholarship(*model.Scholarship) error
 }
 
 type repository struct {
@@ -21,7 +21,7 @@ func NewRepository(dbpool *pgxpool.Pool) Repository {
 	return &repository{dbpool: dbpool}
 }
 
-func (repository *repository) InsertScholarship(scholarship model.Scholarship) error {
+func (repository *repository) InsertScholarship(scholarship *model.Scholarship) error {
 	var newId string
 	err := repository.dbpool.QueryRow(
 		context.Background(),
@@ -40,6 +40,8 @@ func (repository *repository) InsertScholarship(scholarship model.Scholarship) e
 	}
 
 	log.Println("[SUCCESSFUL] [Repository] value id: ", newId)
+
+	scholarship.Id = newId
 
 	return nil
 }

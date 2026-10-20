@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crawler/internal/publisher"
 	"crawler/internal/repository"
 	"crawler/internal/service"
 	"log"
@@ -11,6 +12,7 @@ import (
 	"github.com/gocolly/colly/v2"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/joho/godotenv"
+	"github.com/rabbitmq/amqp091-go"
 )
 
 func retryConnection(ctx context.Context, dbUrl string) *pgxpool.Pool {
@@ -58,8 +60,22 @@ func main() {
 		colly.UserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36"),
 	)
 
+	conn, err := amqp091.Dial(os.Getenv("RABBITMQ_URL"))
+	if err != nil {
+		log.Fatal("Message queue dial error: ", err)
+	}
+	defer conn.Close()
+
+	ch, err := conn.Channel()
+	if err != nil {
+		log.Fatal("Message queue channel error: ", err)
+	}
+	defer ch.Close()
+
 	repository := repository.NewRepository(dbpool)
-	service := service.NewService(colly, repository)
+	publisher := publisher.NewScholarshipPublisher(ch)
+	service := service.NewService(colly, repository, publisher)
 
 	service.CrawlData()
+
 }
