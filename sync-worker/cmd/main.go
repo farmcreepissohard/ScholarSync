@@ -1,0 +1,42 @@
+package main
+
+import (
+	"context"
+	"log"
+	"os"
+	"sync-worker/internal/consumer"
+	"sync-worker/internal/repository"
+	"sync-worker/internal/service"
+
+	"github.com/elastic/go-elasticsearch/v9"
+	"github.com/rabbitmq/amqp091-go"
+)
+
+func main() {
+
+	es, err := elasticsearch.NewTyped(
+		elasticsearch.WithAddresses(os.Getenv("ELASTIC_SEARCH_URL")),
+	)
+	if err != nil {
+		log.Fatal("[Sync Worker] Elastic Search init error: ", err)
+	}
+	defer es.Close(context.Background())
+
+	repository := repository.NewRepository(es)
+
+	service := service.NewService(repository)
+
+	conn, err := amqp091.Dial(os.Getenv("RABBITMQ_URL"))
+	if err != nil {
+		log.Fatal("[Sync Worker] Dial Rabbitmq error: ", err)
+	}
+	defer conn.Close()
+
+	ch, err := conn.Channel()
+	if err != nil {
+		log.Fatal("[Sync Worker] Rabbitmq Channel error: ", err)
+	}
+	defer ch.Close()
+
+	consumer.NewConsumer(ch, service)
+}

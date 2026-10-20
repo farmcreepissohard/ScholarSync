@@ -53,7 +53,25 @@ services:
             - -path=/migrations
             - -database=postgres://user:${POSTGRES_SERVER_PASSWORD}@postgres-server:5432/scholarship_db?sslmode=disable
             - up
-            
+
+    rabbitmq:
+        image: rabbitmq:4.3.6-management
+        ports:
+            - "5672:5672"
+            - "15672:5672"
+        environment:
+            - RABBITMQ_DEFAULT_USER=user
+            - RABBITMQ_DEFAULT_PASS=${RABBITMQ_PASSWORD}
+        volumes:
+            - "rabbitmq-volume:/var/lib/rabbitmq"
+        healthcheck:
+            test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+            interval: 10s
+            timeout: 5s
+            retries: 5
+
+
+
     crawler-service:
         build: 
             context: ./crawler
@@ -61,9 +79,28 @@ services:
         depends_on:
             postgres-server:
                 condition: service_started
+            rabbitmq:
+                condition: service_healthy
         environment:
             - DATABASE_URL=postgres://user:${POSTGRES_SERVER_PASSWORD}@postgres-server:5432/scholarship_db
+            - RABBITMQ_URL=amqp://user:${RABBITMQ_PASSWORD}@loalhost:5672
+
+    sync-worker-service:
+        build:
+            context: ./sync-worker
+            dockerfile: Containerfile
+        depends_on:
+            postgres_server:
+                condition: service_started
+            crawler-service:
+                condition: service_started
+            elastic-search:
+                condition: service_healthy
+        environment:
+            - RABBITMQ_URL=amqp://user:${RABBITMQ_PASSWORD}@loalhost:5672
+            - ELASTIC_SEARCH_URL=http://localhost:9200
 
 volumes:
     postgres-server-volume:
     elastic-search-volume:
+    rabbitmq-volume:
