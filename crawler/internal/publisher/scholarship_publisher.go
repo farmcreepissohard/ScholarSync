@@ -10,7 +10,7 @@ import (
 )
 
 type ScholarshipPublisher interface {
-	PublishScholarshipToESIndex(model.Scholarship)
+	PublishScholarshipToESIndex(*model.Scholarship)
 }
 
 type scholarshipPublisher struct {
@@ -21,7 +21,7 @@ func NewScholarshipPublisher(ch *amqp091.Channel) ScholarshipPublisher {
 	return &scholarshipPublisher{ch: ch}
 }
 
-func (s *scholarshipPublisher) PublishScholarshipToESIndex(m model.Scholarship) {
+func (s *scholarshipPublisher) PublishScholarshipToESIndex(m *model.Scholarship) {
 	q, err := s.ch.QueueDeclare("ES_index", false, false, false, false, nil)
 	if err != nil {
 		log.Fatal("[Publish] Meessage queue declare error: ", err)

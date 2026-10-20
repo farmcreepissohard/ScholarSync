@@ -40,11 +40,13 @@ func (service *service) CrawlData() error {
 		// }
 		// fmt.Println(i, " : ", string(js))
 
-		scholarship, err := service.repository.InsertScholarship(&v)
+		scholarship := v
+
+		err := service.repository.InsertScholarship(&scholarship)
 		if err != nil {
 			return err
 		}
-		service.publisher.PublishScholarshipToESIndex(*scholarship)
+		service.publisher.PublishScholarshipToESIndex(&scholarship)
 	}
 
 	return nil
