@@ -97,7 +97,7 @@ services:
             elastic-search:
                 condition: service_healthy
         environment:
-            - RABBITMQ_URL=amqp://user:${RABBITMQ_PASSWORD}@loalhost:5672
+            - RABBITMQ_URL=amqp://user:${RABBITMQ_PASSWORD}@localhost:5672
             - ELASTIC_SEARCH_URL=http://localhost:9200
 
 volumes:
