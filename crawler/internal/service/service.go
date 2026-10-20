@@ -44,6 +44,7 @@ func (service *service) CrawlData() error {
 
 		err := service.repository.InsertScholarship(&scholarship)
 		if err != nil {
+			log.Println("[Crawler] [Service] insert scholarship error: ", err)
 			return err
 		}
 		service.publisher.PublishScholarshipToESIndex(&scholarship)
@@ -168,7 +169,7 @@ func (service *service) scrapFromScholars4Dev() []model.Scholarship {
 	})
 
 	c.OnError(func(_ *colly.Response, err error) {
-		log.Println("Error: ", err)
+		log.Println("[Crawler] [Service] Error: ", err)
 	})
 
 	targetURL := "https://www.scholars4dev.com/"

@@ -33,13 +33,13 @@ func (repository *repository) InsertScholarship(scholarship *model.Scholarship) 
 		scholarship.Name, scholarship.University, scholarship.Ranks, scholarship.Nation, scholarship.Metadata, scholarship.Deadline,
 	).Scan(&newId)
 	if err != nil {
-		log.Println("[FAILED] [Repository] insert error: ", err)
+		log.Println("[Crawler] [Repository] insert error: ", err)
 		json, _ := json.Marshal(scholarship)
-		log.Println("[FAILED] [Repository] value failed to json: ", string(json))
+		log.Println("[Crawler] [Repository] value failed to json: ", string(json))
 		return err
 	}
 
-	log.Println("[SUCCESSFUL] [Repository] value id: ", newId)
+	log.Println("[Crawler] [Repository] value id: ", newId)
 
 	scholarship.Id = newId
 
