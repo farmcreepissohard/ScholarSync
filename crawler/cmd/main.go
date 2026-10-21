@@ -27,12 +27,12 @@ func retryConnection(ctx context.Context, dbUrl string) *pgxpool.Pool {
 				return dbpool
 			}
 		}
-		log.Println("Retry connect to database: ", i, " time(s), try on ", 1<<i, " seconds")
+		log.Println("[Crawler] Retry connect to database: ", i, " time(s), try on ", 1<<i, " seconds")
 		time.Sleep((1 << i) * time.Second)
 	}
 
 	if err != nil {
-		log.Fatalln("Unable to connect to database: ", err)
+		log.Fatalln("[Crawler] Unable to connect to database: ", err)
 	}
 
 	return nil
@@ -41,12 +41,12 @@ func retryConnection(ctx context.Context, dbUrl string) *pgxpool.Pool {
 func main() {
 
 	if err := godotenv.Load(); err != nil {
-		log.Println("No .env file found, relying on environment variables")
+		log.Println("[Crawler] No .env file found, relying on environment variables")
 	}
 
 	dbUrl := os.Getenv("DATABASE_URL")
 	if dbUrl == "" {
-		log.Fatalln("DATABASE_URL is not set")
+		log.Fatalln("[Crawler] DATABASE_URL is not set")
 	}
 
 	ctx := context.Background()
@@ -62,13 +62,13 @@ func main() {
 
 	conn, err := amqp091.Dial(os.Getenv("RABBITMQ_URL"))
 	if err != nil {
-		log.Fatal("Message queue dial error: ", err)
+		log.Fatal("[Crawler] Message queue dial error: ", err)
 	}
 	defer conn.Close()
 
 	ch, err := conn.Channel()
 	if err != nil {
-		log.Fatal("Message queue channel error: ", err)
+		log.Fatal("[Crawler] Message queue channel error: ", err)
 	}
 	defer ch.Close()
 
