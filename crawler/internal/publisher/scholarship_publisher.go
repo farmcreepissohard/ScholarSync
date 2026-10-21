@@ -22,20 +22,20 @@ func NewScholarshipPublisher(ch *amqp091.Channel) ScholarshipPublisher {
 }
 
 func (s *scholarshipPublisher) PublishScholarshipToESIndex(m *model.Scholarship) {
-	q, err := s.ch.QueueDeclare("ES_index", false, false, false, false, nil)
+	q, err := s.ch.QueueDeclare("ES_index", true, false, false, false, nil)
 	if err != nil {
-		log.Fatal("[Publish] Meessage queue declare error: ", err)
+		log.Fatal("[Crawler] [Publisher] Meessage queue declare error: ", err)
 	}
 
 	jsonBytes, err := json.Marshal(m)
 	if err != nil {
-		log.Fatal("[Publish] convert to json error")
+		log.Fatal("[Crawler] [Publisher] convert to json error")
 	}
 
 	if err := s.ch.PublishWithContext(context.Background(), "", q.Name, false, false, amqp091.Publishing{
 		ContentType: "text/plain",
 		Body:        jsonBytes,
 	}); err != nil {
-		log.Fatal("[Publish] Publish scholarship error: ", err)
+		log.Fatal("[Crawler] [Publisher] Publish scholarship error: ", err)
 	}
 }
