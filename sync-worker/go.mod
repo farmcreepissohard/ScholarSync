@@ -4,6 +4,7 @@ go 1.27.2
 
 require (
 	github.com/elastic/go-elasticsearch/v9 v9.5.2
+	github.com/joho/godotenv v1.5.1
 	github.com/rabbitmq/amqp091-go v1.16.0
 )
 
