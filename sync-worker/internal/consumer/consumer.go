@@ -23,7 +23,7 @@ func NewConsumer(ch *amqp091.Channel, service service.Service) Consumer {
 }
 
 func (c *consumer) ReceiveScholarship() {
-	q, err := c.ch.QueueDeclare("ES_index", false, false, false, false, nil)
+	q, err := c.ch.QueueDeclare("ES_index", true, false, false, false, nil)
 	if err != nil {
 		log.Fatal("[Sync Worker] [Consumer] Message queue declare error: ", err)
 	}
