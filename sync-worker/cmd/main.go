@@ -9,10 +9,15 @@ import (
 	"sync-worker/internal/service"
 
 	"github.com/elastic/go-elasticsearch/v9"
+	"github.com/joho/godotenv"
 	"github.com/rabbitmq/amqp091-go"
 )
 
 func main() {
+
+	if err := godotenv.Load(); err != nil {
+		log.Println("No .env file found, relying on environment variables")
+	}
 
 	es, err := elasticsearch.NewTyped(
 		elasticsearch.WithAddresses(os.Getenv("ELASTIC_SEARCH_URL")),
