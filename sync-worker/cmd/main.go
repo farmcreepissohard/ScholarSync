@@ -43,5 +43,6 @@ func main() {
 	}
 	defer ch.Close()
 
-	consumer.NewConsumer(ch, service)
+	consumer := consumer.NewConsumer(ch, service)
+	consumer.ReceiveScholarship()
 }
