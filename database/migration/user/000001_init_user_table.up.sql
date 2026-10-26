@@ -7,7 +7,7 @@ CREATE TABLE users (
 
 CREATE TABLE account_password (
     user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-    password TEXT NOT NULL,
+    hash_password TEXT NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
