@@ -16,14 +16,14 @@ import (
 func main() {
 
 	if err := godotenv.Load(); err != nil {
-		log.Println("No .env file found, relying on environment variables")
+		log.Println("[Sync Worker] [Error] No .env file found, relying on environment variables")
 	}
 
 	es, err := elasticsearch.NewTyped(
 		elasticsearch.WithAddresses(os.Getenv("ELASTIC_SEARCH_URL")),
 	)
 	if err != nil {
-		log.Fatal("[Sync Worker] Elastic Search init error: ", err)
+		log.Fatal("[Sync Worker] [Error] Elastic Search init error: ", err)
 	}
 	defer es.Close(context.Background())
 
@@ -33,13 +33,13 @@ func main() {
 
 	conn, err := amqp091.Dial(os.Getenv("RABBITMQ_URL"))
 	if err != nil {
-		log.Fatal("[Sync Worker] Dial Rabbitmq error: ", err)
+		log.Fatal("[Sync Worker] [Error] Dial Rabbitmq error: ", err)
 	}
 	defer conn.Close()
 
 	ch, err := conn.Channel()
 	if err != nil {
-		log.Fatal("[Sync Worker] Rabbitmq Channel error: ", err)
+		log.Fatal("[Sync Worker] [Error] Rabbitmq Channel error: ", err)
 	}
 	defer ch.Close()
 

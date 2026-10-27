@@ -22,7 +22,7 @@ func NewRepository(es *elasticsearch.TypedClient) Repository {
 
 func (r *repository) InsertScholarshipESIndex(scholarship model.Scholarship) error {
 	if _, err := r.es.Index("scholarships").Id(scholarship.Id).Document(scholarship).Do(context.Background()); err != nil {
-		log.Println("[Sync Worker] [Repository] index document error: ", err)
+		log.Println("[Sync Worker] [Repository] [Error] index document error: ", err)
 		return err
 	}
 
