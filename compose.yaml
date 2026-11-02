@@ -54,6 +54,18 @@ services:
             - -database=postgres://user:${POSTGRES_SERVER_PASSWORD}@postgres-server:5432/scholarship_db?sslmode=disable
             - up
 
+    migration-user:
+        image: migrate/migrate
+        depends_on:
+            postgres-server:
+                condition: service_healthy
+        volumes:
+            - ./database/migration/user:/migration:z
+        command:
+            - -path=/migrations
+            - -database=postgres://user:${POSTGRES_SERVER_PASSWORD}@postgres-server:5432/user?sslmode=disable
+            - up
+
     rabbitmq:
         image: rabbitmq:4.3.6-management
         ports:
