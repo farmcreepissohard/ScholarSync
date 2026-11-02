@@ -60,10 +60,10 @@ services:
             postgres-server:
                 condition: service_healthy
         volumes:
-            - ./database/migration/user:/migration:z
+            - ./database/migration/user:/migrations:z
         command:
             - -path=/migrations
-            - -database=postgres://user:${POSTGRES_SERVER_PASSWORD}@postgres-server:5432/user?sslmode=disable
+            - -database=postgres://user:${POSTGRES_SERVER_PASSWORD}@postgres-server:5432/user_db?sslmode=disable
             - up
 
     rabbitmq:
