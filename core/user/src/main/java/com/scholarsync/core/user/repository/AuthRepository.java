@@ -1,36 +1,46 @@
 package com.scholarsync.core.user.repository;
 
 import java.time.OffsetDateTime;
+import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
 
-import com.scholarsync.core.user.entity.UserEntity;
+import lombok.RequiredArgsConstructor;
 
-public interface AuthRepository extends JpaRepository<UserEntity, UUID> {
+@Repository
+@RequiredArgsConstructor
+public class AuthRepository {
 
-    @Query(value = """
-            WITH insert_users AS (
-                INSERT INTO users(name, email)
-                VALUES(:name, :email)
-                RETURNING id
-            )
-            INSERT INTO account_password(user_id, hash_password)
-            SELECT id, :hash_password FROM insert_users
-            RETURNING user_id
-            """, nativeQuery = true)
-    UUID insertUser(@Param("name") String name, @Param("email") String email,
-            @Param("hash_password") String hashPassword);
+    private final JdbcClient jdbcClient;
 
-    @Modifying(clearAutomatically = true)
-    @Query(value = """
-            INSERT INTO refresh_tokens(user_id, token_id, session_id, expired_at, updated_at)
-            VALUES (:user_id::uuid, :token_id::uuid, :session_id::uuid, :expired_at, NOW())
-            """, nativeQuery = true)
-    int insertRefreshToken(@Param("user_id") UUID userId, @Param("token_id") UUID tokenId,
-            @Param("session_id") UUID sessionId, @Param("expired_at") OffsetDateTime expiredAt);
+    public Optional<UUID> insertUser(String name, String email, String hashPassword) {
+        String sql = """
+                    WITH insert_users AS (
+                        INSERT INTO users(name, email)
+                        VALUES(:name, :email)
+                        ON CONFLICT (email) DO NOTHING
+                        RETURNING id
+                    )
+                    INSERT INTO account_password(user_id, hash_password)
+                    SELECT id, :hash_password FROM insert_users
+                    RETURNING user_id
+                """;
+
+        return jdbcClient.sql(sql).param("name", name).param("email", email).param("hash_password", hashPassword)
+                .query(UUID.class).optional();
+    }
+
+    public int insertRefreshToken(UUID userId, UUID tokenId, UUID sessionId, OffsetDateTime expiredAt) {
+
+        String sql = """
+                INSERT INTO refresh_tokens(user_id, token_id, session_id, expired_at, updated_at)
+                VALUES (:user_id::uuid, :token_id::uuid, :session_id::uuid, :expired_at, NOW())
+                """;
+
+        return jdbcClient.sql(sql).param("user_id", userId).param("token_id", tokenId).param("session_id", sessionId)
+                .param("expired_at", expiredAt).update();
+    }
 
 }

@@ -1,6 +1,7 @@
 package com.scholarsync.core.user.service;
 
 import java.time.OffsetDateTime;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -13,7 +14,6 @@ import com.scholarsync.core.user.model.LoginRequest;
 import com.scholarsync.core.user.model.PasswordRegisterRequest;
 import com.scholarsync.core.user.repository.AuthRepository;
 
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -43,25 +43,18 @@ public class AuthService {
         }
 
         String hashPassword = passwordEncoder.encode(password);
+        Optional<UUID> userIdOption = authRepo.insertUser(name, email, hashPassword);
+        if (userIdOption.isEmpty()) {
+            throw new BaseException(ErrorCode.BAD_REGISTER);
+        }
 
-        registerTransaction(name, email, hashPassword);
-
-        return new AuthPayload();
-    }
-
-    @Transactional
-    private void registerTransaction(String name, String email, String hashPassword) {
         UUID tokenId = UUID.randomUUID();
         UUID sessionId = UUID.randomUUID();
 
-        UUID userId = authRepo.insertUser(name, email, hashPassword);
-        if (userId == null) {
-            throw new BaseException(ErrorCode.BAD_REGISTER) {
-            };
-        }
-
-        authRepo.insertRefreshToken(userId, tokenId, sessionId,
+        authRepo.insertRefreshToken(userIdOption.get(), tokenId, sessionId,
                 OffsetDateTime.now().plusDays(7));
+
+        return new AuthPayload();
     }
 
     // public void registerByOauth2() {
