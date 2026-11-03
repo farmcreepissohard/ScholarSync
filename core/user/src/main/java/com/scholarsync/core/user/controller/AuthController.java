@@ -5,7 +5,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.scholarsync.core.user.model.AuthPayload;
-import com.scholarsync.core.user.model.JwtPayload;
 import com.scholarsync.core.user.model.LoginRequest;
 import com.scholarsync.core.user.model.PasswordRegisterRequest;
 import com.scholarsync.core.user.service.AuthService;
