@@ -1,6 +1,6 @@
 package com.scholarsync.core.user.repository;
 
-import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -26,7 +26,7 @@ public class AuthRepository {
                 """;
 
         return jdbcClient.sql(sql)
-                .param("email")
+                .param("email", email)
                 .query(UserAuthDto.class)
                 .optional();
     }
@@ -51,10 +51,10 @@ public class AuthRepository {
                 .optional();
     }
 
-    public int insertRefreshToken(UUID userId, UUID tokenId, UUID sessionId, Instant expiredAt) {
+    public int insertRefreshToken(UUID userId, UUID tokenId, UUID sessionId, OffsetDateTime expiredAt) {
         String sql = """
                 INSERT INTO refresh_tokens(user_id, token_id, session_id, expired_at, updated_at)
-                VALUES (:user_id::uuid, :token_id::uuid, :session_id::uuid, :expired_at, NOW())
+                VALUES(:user_id, :token_id, :session_id, :expired_at, NOW())
                 """;
         return jdbcClient.sql(sql)
                 .param("user_id", userId)

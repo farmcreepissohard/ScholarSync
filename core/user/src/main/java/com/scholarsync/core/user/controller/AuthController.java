@@ -10,13 +10,16 @@ import com.scholarsync.core.user.model.PasswordRegisterRequest;
 import com.scholarsync.core.user.service.AuthService;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.web.bind.annotation.PostMapping;
 
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("api/v1/auth")
+@Slf4j
 public class AuthController {
-    private AuthService authService;
+    private final AuthService authService;
 
     @PostMapping("/login")
     public AuthPayload postMethodName(@RequestBody LoginRequest request) {

@@ -1,6 +1,6 @@
 package com.scholarsync.core.user.service;
 
-import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
@@ -16,9 +16,11 @@ import com.scholarsync.core.user.model.PasswordRegisterRequest;
 import com.scholarsync.core.user.repository.AuthRepository;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class AuthService {
 
     private final AuthRepository authRepo;
@@ -44,7 +46,7 @@ public class AuthService {
 
         UUID refreshId = UUID.randomUUID();
         UUID sessionId = UUID.randomUUID();
-        Instant expiredAt = Instant.now().plus(7, ChronoUnit.DAYS);
+        OffsetDateTime expiredAt = OffsetDateTime.now().plus(7, ChronoUnit.DAYS);
 
         int updatedRows = authRepo.insertRefreshToken(user.id(), refreshId, sessionId, expiredAt);
         if (updatedRows == 0) {
@@ -73,12 +75,13 @@ public class AuthService {
         }
 
         String hashPassword = passwordEncoder.encode(password);
+
         UUID userId = authRepo.insertUser(name, email, hashPassword).orElseThrow(
                 () -> new BaseException(ErrorCode.BAD_REGISTER));
 
         UUID refreshId = UUID.randomUUID();
         UUID sessionId = UUID.randomUUID();
-        Instant expiredAt = Instant.now().plus(7, ChronoUnit.DAYS);
+        OffsetDateTime expiredAt = OffsetDateTime.now().plus(7, ChronoUnit.DAYS);
 
         int updatedRows = authRepo.insertRefreshToken(userId, refreshId, sessionId, expiredAt);
         if (updatedRows == 0) {

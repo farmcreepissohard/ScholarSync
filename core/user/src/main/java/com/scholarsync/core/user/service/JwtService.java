@@ -1,6 +1,7 @@
 package com.scholarsync.core.user.service;
 
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
@@ -33,7 +34,7 @@ public class JwtService {
         return jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
     }
 
-    public String generateRefreshToken(UUID userId, UUID tokenId, UUID sessionId, Instant expiredAt) {
+    public String generateRefreshToken(UUID userId, UUID tokenId, UUID sessionId, OffsetDateTime expiredAt) {
         Instant now = Instant.now();
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
 
@@ -42,7 +43,7 @@ public class JwtService {
                 .id(tokenId.toString())
                 .claim("sid", sessionId.toString())
                 .issuedAt(now)
-                .expiresAt(expiredAt)
+                .expiresAt(expiredAt.toInstant())
                 .build();
 
         return jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
