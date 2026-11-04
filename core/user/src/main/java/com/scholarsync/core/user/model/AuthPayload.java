@@ -1,7 +1,5 @@
 package com.scholarsync.core.user.model;
 
-import java.util.UUID;
-
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -10,6 +8,6 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 public class AuthPayload {
-    private JwtPayload jwt;
-    private UUID sessionId;
+    private String accessToken;
+    private String refreshToken;
 }

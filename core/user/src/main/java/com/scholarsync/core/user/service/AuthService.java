@@ -11,7 +11,6 @@ import com.scholarsync.core.user.dto.database.UserAuthDto;
 import com.scholarsync.core.user.error.ErrorCode;
 import com.scholarsync.core.user.error.exceptions.BaseException;
 import com.scholarsync.core.user.model.AuthPayload;
-import com.scholarsync.core.user.model.JwtPayload;
 import com.scholarsync.core.user.model.LoginRequest;
 import com.scholarsync.core.user.model.PasswordRegisterRequest;
 import com.scholarsync.core.user.repository.AuthRepository;
@@ -55,7 +54,7 @@ public class AuthService {
         String accessToken = jwtService.generateAccessToken(user.id(), sessionId);
         String refreshToken = jwtService.generateRefreshToken(user.id(), refreshId, sessionId, expiredAt);
 
-        return new AuthPayload(new JwtPayload(accessToken, refreshToken), sessionId);
+        return new AuthPayload(accessToken, refreshToken);
     }
 
     public AuthPayload registerByPassword(PasswordRegisterRequest request) {
@@ -89,7 +88,7 @@ public class AuthService {
         String accessToken = jwtService.generateAccessToken(userId, sessionId);
         String refreshToken = jwtService.generateRefreshToken(userId, refreshId, sessionId, expiredAt);
 
-        return new AuthPayload(new JwtPayload(accessToken, refreshToken), sessionId);
+        return new AuthPayload(accessToken, refreshToken);
     }
 
 }
