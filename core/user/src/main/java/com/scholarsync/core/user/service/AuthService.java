@@ -6,13 +6,16 @@ import java.util.UUID;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import com.scholarsync.core.user.dto.api.AuthPayload;
+import com.scholarsync.core.user.dto.api.LoginRequest;
+import com.scholarsync.core.user.dto.api.PasswordRegisterRequest;
+import com.scholarsync.core.user.dto.api.TokenRefreshRequest;
 import com.scholarsync.core.user.dto.database.UserAuthDto;
+import com.scholarsync.core.user.dto.server.TokenPayload;
 import com.scholarsync.core.user.error.ErrorCode;
 import com.scholarsync.core.user.error.exceptions.BaseException;
-import com.scholarsync.core.user.model.AuthPayload;
-import com.scholarsync.core.user.model.LoginRequest;
-import com.scholarsync.core.user.model.PasswordRegisterRequest;
 import com.scholarsync.core.user.repository.AuthRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -28,8 +31,8 @@ public class AuthService {
     private final JwtService jwtService;
 
     public AuthPayload loginByPassword(LoginRequest request) {
-        String email = request.getEmail();
-        String password = request.getPassword();
+        String email = request.email();
+        String password = request.password();
 
         if (email == null || email.isEmpty()) {
             throw new IllegalArgumentException("email is required");
@@ -60,9 +63,9 @@ public class AuthService {
     }
 
     public AuthPayload registerByPassword(PasswordRegisterRequest request) {
-        String name = request.getName();
-        String email = request.getEmail();
-        String password = request.getPassword();
+        String name = request.name();
+        String email = request.email();
+        String password = request.password();
 
         if (name == null || name.isEmpty()) {
             throw new IllegalArgumentException("name is required");
@@ -92,6 +95,38 @@ public class AuthService {
         String refreshToken = jwtService.generateRefreshToken(userId, refreshId, sessionId, expiredAt);
 
         return new AuthPayload(accessToken, refreshToken);
+    }
+
+    @Transactional
+    public AuthPayload refresh(TokenRefreshRequest request) {
+        String refreshToken = request.refreshToken();
+
+        TokenPayload payload = jwtService.verifyRefreshToken(refreshToken);
+        UUID tokenId = payload.tokenId();
+        UUID userId = payload.userId();
+        UUID sessionId = payload.sessionId();
+
+        int updatedRows = authRepo.revokeToken(userId, tokenId, sessionId);
+        if (updatedRows == 0) {
+            log.warn("session id: {}", sessionId);
+            updatedRows = authRepo.revokedFamilyToken(sessionId);
+            log.warn("updated rows: {}", updatedRows);
+
+            throw new BaseException(ErrorCode.BAD_REFRESH);
+        }
+
+        UUID newTokenId = UUID.randomUUID();
+        OffsetDateTime expiredAt = OffsetDateTime.now().plus(7, ChronoUnit.DAYS);
+
+        updatedRows = authRepo.insertRefreshToken(userId, newTokenId, sessionId, expiredAt);
+        if (updatedRows == 0) {
+            throw new BaseException(ErrorCode.BAD_REFRESH);
+        }
+
+        String newAccessToken = jwtService.generateAccessToken(userId, sessionId);
+        String newRefreshToken = jwtService.generateRefreshToken(userId, newTokenId, sessionId, expiredAt);
+
+        return new AuthPayload(newAccessToken, newRefreshToken);
     }
 
 }

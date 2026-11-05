@@ -10,19 +10,21 @@ import org.springframework.stereotype.Repository;
 import com.scholarsync.core.user.dto.database.UserAuthDto;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Repository
 @RequiredArgsConstructor
+@Slf4j
 public class AuthRepository {
 
     private final JdbcClient jdbcClient;
 
     public Optional<UserAuthDto> findUser(String email) {
         String sql = """
-                SELECT u.id, u.email, ap.hash_password
-                FROM users u
-                JOIN account_password ap ON u.id = ap.user_id
-                WHERE email = :email
+                    SELECT u.id, u.email, ap.hash_password
+                    FROM users u
+                    JOIN account_password ap ON u.id = ap.user_id
+                    WHERE email = :email
                 """;
 
         return jdbcClient.sql(sql)
@@ -33,15 +35,15 @@ public class AuthRepository {
 
     public Optional<UUID> insertUser(String name, String email, String hashPassword) {
         String sql = """
-                WITH insert_users AS (
-                    INSERT INTO users(name, email)
-                    VALUES(:name, :email)
-                    ON CONFLICT (email) DO NOTHING
-                    RETURNING id
-                )
-                INSERT INTO account_password(user_id, hash_password)
-                SELECT id, :hash_password FROM insert_users
-                RETURNING user_id
+                    WITH insert_users AS (
+                        INSERT INTO users(name, email)
+                        VALUES(:name, :email)
+                        ON CONFLICT (email) DO NOTHING
+                        RETURNING id
+                    )
+                    INSERT INTO account_password(user_id, hash_password)
+                    SELECT id, :hash_password FROM insert_users
+                    RETURNING user_id
                 """;
         return jdbcClient.sql(sql)
                 .param("name", name)
@@ -53,15 +55,44 @@ public class AuthRepository {
 
     public int insertRefreshToken(UUID userId, UUID tokenId, UUID sessionId, OffsetDateTime expiredAt) {
         String sql = """
-                INSERT INTO refresh_tokens(user_id, token_id, session_id, expired_at, updated_at)
-                VALUES(:user_id, :token_id, :session_id, :expired_at, NOW())
+                    INSERT INTO refresh_tokens(user_id, token_id, session_id, expired_at, updated_at)
+                    VALUES(:user_id, :token_id, :session_id, :expired_at, NOW())
                 """;
         return jdbcClient.sql(sql)
                 .param("user_id", userId)
                 .param("token_id", tokenId)
                 .param("session_id", sessionId)
-                .param("expired_at", expiredAt)
+                .param("expired_at", expiredAt).update();
+    }
+
+    public int revokeToken(UUID userId, UUID tokenId, UUID sessionId) {
+        String sql = """
+                    UPDATE refresh_tokens
+                    SET is_revoke = TRUE,
+                        updated_at = NOW()
+                    WHERE token_id = :token_id
+                        AND user_id = :user_id
+                        AND session_id = :session_id
+                        AND is_revoke = FALSE
+                """;
+
+        return jdbcClient.sql(sql)
+                .param("user_id", userId)
+                .param("token_id", tokenId)
+                .param("session_id", sessionId)
                 .update();
     }
 
+    public int revokedFamilyToken(UUID sessionId) {
+        String sql = """
+                    UPDATE refresh_tokens
+                    SET is_revoke = TRUE,
+                        updated_at = NOW()
+                    WHERE session_id = :session_id
+                """;
+
+        return jdbcClient.sql(sql)
+                .param("session_id", sessionId)
+                .update();
+    }
 }

@@ -7,10 +7,14 @@ import java.util.UUID;
 
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
+
+import com.scholarsync.core.user.dto.server.TokenPayload;
 
 import lombok.RequiredArgsConstructor;
 
@@ -19,6 +23,7 @@ import lombok.RequiredArgsConstructor;
 public class JwtService {
 
     private final JwtEncoder jwtEncoder;
+    private final JwtDecoder jwtDecoder;
 
     public String generateAccessToken(UUID userId, UUID sessionId) {
         Instant now = Instant.now();
@@ -47,6 +52,13 @@ public class JwtService {
                 .build();
 
         return jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
+    }
+
+    public TokenPayload verifyRefreshToken(String refreshToken) {
+        Jwt jwt = jwtDecoder.decode(refreshToken);
+
+        return new TokenPayload(UUID.fromString(jwt.getId()), UUID.fromString(jwt.getSubject()),
+                UUID.fromString(jwt.getClaimAsString("sid")));
     }
 
 }
