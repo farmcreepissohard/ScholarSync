@@ -6,6 +6,8 @@ import java.util.UUID;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.scholarsync.core.user.dto.database.UserAuthDto;
 
@@ -62,7 +64,8 @@ public class AuthRepository {
                 .param("user_id", userId)
                 .param("token_id", tokenId)
                 .param("session_id", sessionId)
-                .param("expired_at", expiredAt).update();
+                .param("expired_at", expiredAt)
+                .update();
     }
 
     public int revokeToken(UUID userId, UUID tokenId, UUID sessionId) {
@@ -83,12 +86,14 @@ public class AuthRepository {
                 .update();
     }
 
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public int revokedFamilyToken(UUID sessionId) {
         String sql = """
                     UPDATE refresh_tokens
                     SET is_revoke = TRUE,
                         updated_at = NOW()
                     WHERE session_id = :session_id
+                        AND is_revoke = FALSE
                 """;
 
         return jdbcClient.sql(sql)

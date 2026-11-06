@@ -12,9 +12,12 @@ import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.stereotype.Service;
 
 import com.scholarsync.core.user.dto.server.TokenPayload;
+import com.scholarsync.core.user.error.ErrorCode;
+import com.scholarsync.core.user.error.exceptions.BaseException;
 
 import lombok.RequiredArgsConstructor;
 
@@ -32,6 +35,7 @@ public class JwtService {
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .subject(userId.toString())
                 .claim("sid", sessionId.toString())
+                .claim("typ", "access")
                 .issuedAt(now)
                 .expiresAt(now.plus(15, ChronoUnit.MINUTES))
                 .build();
@@ -47,6 +51,7 @@ public class JwtService {
                 .subject(userId.toString())
                 .id(tokenId.toString())
                 .claim("sid", sessionId.toString())
+                .claim("typ", "refresh")
                 .issuedAt(now)
                 .expiresAt(expiredAt.toInstant())
                 .build();
@@ -57,8 +62,17 @@ public class JwtService {
     public TokenPayload verifyRefreshToken(String refreshToken) {
         Jwt jwt = jwtDecoder.decode(refreshToken);
 
-        return new TokenPayload(UUID.fromString(jwt.getId()), UUID.fromString(jwt.getSubject()),
-                UUID.fromString(jwt.getClaimAsString("sid")));
+        try {
+            if (jwt.getClaim("typ").equals("refresh")) {
+                throw new BaseException(ErrorCode.BAD_REFRESH);
+            }
+
+            return new TokenPayload(UUID.fromString(jwt.getId()), UUID.fromString(jwt.getSubject()),
+                    UUID.fromString(jwt.getClaimAsString("sid")));
+
+        } catch (JwtException | IllegalArgumentException ex) {
+            throw new BaseException(ErrorCode.BAD_REFRESH);
+        }
     }
 
 }

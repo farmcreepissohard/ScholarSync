@@ -1,4 +1,8 @@
 package com.scholarsync.core.user.dto.api;
 
-public record PasswordRegisterRequest(String name, String email, String password) {
+import jakarta.validation.constraints.NotBlank;
+
+public record PasswordRegisterRequest(@NotBlank(message = "name is required") String name,
+        @NotBlank(message = "email is required") String email,
+        @NotBlank(message = "password") String password) {
 }

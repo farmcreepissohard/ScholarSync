@@ -30,14 +30,15 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
 
+    @Transactional
     public AuthPayload loginByPassword(LoginRequest request) {
         String email = request.email();
         String password = request.password();
 
-        if (email == null || email.isEmpty()) {
+        if (email == null || email.isBlank()) {
             throw new IllegalArgumentException("email is required");
         }
-        if (password == null || password.isEmpty()) {
+        if (password == null || password.isBlank()) {
             throw new IllegalArgumentException("password is required");
         }
 
@@ -47,19 +48,7 @@ public class AuthService {
             throw new BaseException(ErrorCode.BAD_LOGIN);
         }
 
-        UUID refreshId = UUID.randomUUID();
-        UUID sessionId = UUID.randomUUID();
-        OffsetDateTime expiredAt = OffsetDateTime.now().plus(7, ChronoUnit.DAYS);
-
-        int updatedRows = authRepo.insertRefreshToken(user.id(), refreshId, sessionId, expiredAt);
-        if (updatedRows == 0) {
-            throw new BaseException(ErrorCode.BAD_LOGIN);
-        }
-
-        String accessToken = jwtService.generateAccessToken(user.id(), sessionId);
-        String refreshToken = jwtService.generateRefreshToken(user.id(), refreshId, sessionId, expiredAt);
-
-        return new AuthPayload(accessToken, refreshToken);
+        return issueTokens(user.id(), UUID.randomUUID(), ErrorCode.BAD_LOGIN);
     }
 
     public AuthPayload registerByPassword(PasswordRegisterRequest request) {
@@ -67,13 +56,13 @@ public class AuthService {
         String email = request.email();
         String password = request.password();
 
-        if (name == null || name.isEmpty()) {
+        if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("name is required");
         }
-        if (email == null || email.isEmpty()) {
+        if (email == null || email.isBlank()) {
             throw new IllegalArgumentException("email is required");
         }
-        if (password == null || password.isEmpty()) {
+        if (password == null || password.isBlank()) {
             throw new IllegalArgumentException("password is required");
         }
 
@@ -82,24 +71,16 @@ public class AuthService {
         UUID userId = authRepo.insertUser(name, email, hashPassword).orElseThrow(
                 () -> new BaseException(ErrorCode.BAD_REGISTER));
 
-        UUID refreshId = UUID.randomUUID();
-        UUID sessionId = UUID.randomUUID();
-        OffsetDateTime expiredAt = OffsetDateTime.now().plus(7, ChronoUnit.DAYS);
-
-        int updatedRows = authRepo.insertRefreshToken(userId, refreshId, sessionId, expiredAt);
-        if (updatedRows == 0) {
-            throw new BaseException(ErrorCode.BAD_REGISTER);
-        }
-
-        String accessToken = jwtService.generateAccessToken(userId, sessionId);
-        String refreshToken = jwtService.generateRefreshToken(userId, refreshId, sessionId, expiredAt);
-
-        return new AuthPayload(accessToken, refreshToken);
+        return issueTokens(userId, UUID.randomUUID(), ErrorCode.BAD_REGISTER);
     }
 
     @Transactional
     public AuthPayload refresh(TokenRefreshRequest request) {
         String refreshToken = request.refreshToken();
+
+        if (refreshToken == null || refreshToken.isEmpty()) {
+            throw new IllegalArgumentException("missing refresh token");
+        }
 
         TokenPayload payload = jwtService.verifyRefreshToken(refreshToken);
         UUID tokenId = payload.tokenId();
@@ -108,23 +89,25 @@ public class AuthService {
 
         int updatedRows = authRepo.revokeToken(userId, tokenId, sessionId);
         if (updatedRows == 0) {
-            log.warn("session id: {}", sessionId);
-            updatedRows = authRepo.revokedFamilyToken(sessionId);
-            log.warn("updated rows: {}", updatedRows);
-
+            int revokedCount = updatedRows = authRepo.revokedFamilyToken(sessionId);
+            log.warn("[SECURITY] Reuse token detected! Session: {}, newly revoked tokens: {}", sessionId, revokedCount);
             throw new BaseException(ErrorCode.BAD_REFRESH);
         }
 
-        UUID newTokenId = UUID.randomUUID();
+        return issueTokens(userId, sessionId, ErrorCode.BAD_REFRESH);
+    }
+
+    private AuthPayload issueTokens(UUID userId, UUID sessionId, ErrorCode fallbackError) {
+        UUID tokenId = UUID.randomUUID();
         OffsetDateTime expiredAt = OffsetDateTime.now().plus(7, ChronoUnit.DAYS);
 
-        updatedRows = authRepo.insertRefreshToken(userId, newTokenId, sessionId, expiredAt);
+        int updatedRows = authRepo.insertRefreshToken(userId, tokenId, sessionId, expiredAt);
         if (updatedRows == 0) {
-            throw new BaseException(ErrorCode.BAD_REFRESH);
+            throw new BaseException(fallbackError);
         }
 
         String newAccessToken = jwtService.generateAccessToken(userId, sessionId);
-        String newRefreshToken = jwtService.generateRefreshToken(userId, newTokenId, sessionId, expiredAt);
+        String newRefreshToken = jwtService.generateRefreshToken(userId, tokenId, sessionId, expiredAt);
 
         return new AuthPayload(newAccessToken, newRefreshToken);
     }

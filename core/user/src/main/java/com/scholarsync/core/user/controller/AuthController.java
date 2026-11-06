@@ -2,6 +2,7 @@ package com.scholarsync.core.user.controller;
 
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.scholarsync.core.user.dto.api.AuthPayload;
@@ -13,6 +14,7 @@ import com.scholarsync.core.user.service.AuthService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 
 @RestController
@@ -23,17 +25,18 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping("/login")
-    public AuthPayload postMethodName(@RequestBody LoginRequest request) {
+    public AuthPayload login(@RequestBody LoginRequest request) {
         return authService.loginByPassword(request);
     }
 
     @PostMapping("/register")
-    public AuthPayload postMethodName(@RequestBody PasswordRegisterRequest request) {
+    @ResponseStatus(HttpStatus.CREATED)
+    public AuthPayload registerByPassword(@RequestBody PasswordRegisterRequest request) {
         return authService.registerByPassword(request);
     }
 
     @PostMapping("/refresh")
-    public AuthPayload postMethodName(@RequestBody TokenRefreshRequest request) {
+    public AuthPayload refresh(@RequestBody TokenRefreshRequest request) {
         return authService.refresh(request);
     }
 }
