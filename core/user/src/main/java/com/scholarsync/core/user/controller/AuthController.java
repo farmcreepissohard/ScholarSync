@@ -2,37 +2,41 @@ package com.scholarsync.core.user.controller;
 
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.scholarsync.core.user.model.AuthPayload;
-import com.scholarsync.core.user.model.LoginRequest;
-import com.scholarsync.core.user.model.PasswordRegisterRequest;
+import com.scholarsync.core.user.dto.api.AuthPayload;
+import com.scholarsync.core.user.dto.api.LoginRequest;
+import com.scholarsync.core.user.dto.api.PasswordRegisterRequest;
+import com.scholarsync.core.user.dto.api.TokenRefreshRequest;
 import com.scholarsync.core.user.service.AuthService;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("api/v1/auth")
+@Slf4j
 public class AuthController {
-    private AuthService authService;
+    private final AuthService authService;
 
     @PostMapping("/login")
-    public AuthPayload postMethodName(@RequestBody LoginRequest request) {
-        final AuthPayload payload = authService.loginByPassword(request);
-        return payload;
+    public AuthPayload login(@RequestBody LoginRequest request) {
+        return authService.loginByPassword(request);
     }
 
     @PostMapping("/register")
-    public AuthPayload postMethodName(@RequestBody PasswordRegisterRequest request) {
-        final AuthPayload payload = authService.registerByPassword(request);
-        return payload;
+    @ResponseStatus(HttpStatus.CREATED)
+    public AuthPayload registerByPassword(@RequestBody PasswordRegisterRequest request) {
+        return authService.registerByPassword(request);
     }
 
     @PostMapping("/refresh")
-    public String postMethodName() {
-        return "";
+    public AuthPayload refresh(@RequestBody TokenRefreshRequest request) {
+        return authService.refresh(request);
     }
-
 }
