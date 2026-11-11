@@ -1,0 +1,2 @@
+ALTER TABLE scholarships
+ALTER COLUMN name TYPE VARCHAR(255);
