@@ -11,7 +11,7 @@ type proxyRepository struct {
 }
 
 // Search implements [domain.Repository].
-func (p *proxyRepository) Search(model.ScholarshipFilterDto) {
+func (p *proxyRepository) Search(model.ScholarshipFilterDto) ([]model.ScholarshipResponseDto, error) {
 	panic("unimplemented")
 }
 

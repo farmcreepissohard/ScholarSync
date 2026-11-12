@@ -2,7 +2,7 @@ package repository
 
 import (
 	"context"
-	"fmt"
+	"encoding/json"
 	"scholarship/internal/domain"
 	"scholarship/internal/model"
 
@@ -15,21 +15,43 @@ type baseRepository struct {
 }
 
 // Search implements [domain.Repository].
-func (b *baseRepository) Search(scholarship model.ScholarshipFilterDto) error {
-	res, err := b.es.Search().
+func (b *baseRepository) Search(filter model.ScholarshipFilterDto) ([]model.ScholarshipResponseDto, error) {
+	prepared := b.es.Search().
 		Index("scholarships").
-		Query(esdsl.NewMatchQuery("name", scholarship.Name)).
-		Do(context.Background())
-
-	c := res.Hits.Hits
-
-	fmt.Println("wtf ? ", c)
-
-	if err != nil {
-		return err
+		Pretty(true)
+	if filter.Id != "" {
+		prepared.Query(esdsl.NewMatchQuery("id", filter.Id))
+	}
+	if filter.Name != "" {
+		prepared.Query(esdsl.NewMatchQuery("name", filter.Name))
+	}
+	if filter.Nation != "" {
+		prepared.Query(esdsl.NewMatchQuery("nation", filter.Nation))
+	}
+	if filter.Rank != "" {
+		prepared.Query(esdsl.NewMatchQuery("rank", filter.Rank))
+	}
+	if filter.University != "" {
+		prepared.Query(esdsl.NewMatchQuery("university", filter.University))
 	}
 
-	return nil
+	res, err := prepared.
+		Do(context.Background())
+	if err != nil {
+		return nil, err
+	}
+
+	var scholarships []model.ScholarshipResponseDto
+
+	for _, v := range res.Hits.Hits {
+		var scholarship model.ScholarshipResponseDto
+		if err := json.Unmarshal(v.Source_, &scholarship); err != nil {
+			return nil, err
+		}
+		scholarships = append(scholarships, scholarship)
+	}
+
+	return scholarships, nil
 }
 
 func NewBaseRepository(es *elasticsearch.TypedClient) domain.Repository {

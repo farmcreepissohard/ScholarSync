@@ -29,9 +29,9 @@ func main() {
 	}
 	defer es.Close(context.Background())
 
-	baseRepo := repository.NewBaseRepository(es)
-	cacheRepo := repository.NewCacheRepository(rdb)
-	repo := repository.NewProxyRepository(cacheRepo, baseRepo)
+	repo := repository.NewBaseRepository(es)
+	// cacheRepo := repository.NewCacheRepository(rdb)
+	// repo := repository.NewProxyRepository(cacheRepo, baseRepo)
 	service := service.NewService(repo)
 	controller := controller.NewController(service)
 

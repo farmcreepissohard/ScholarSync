@@ -1,9 +1,9 @@
 package model
 
 type ScholarshipFilterDto struct {
-	Id         string `json:"id"`
-	Name       string `json:"name"`
-	University string `json:"university"`
-	Rank       string `json:"rank"`
-	Nation     string `json:"nation"`
+	Id         string `form:"id" json:"id"`
+	Name       string `form:"name" json:"name"`
+	University string `form:"university" json:"university"`
+	Rank       string `form:"rank" json:"rank"`
+	Nation     string `form:"nation" json:"nation"`
 }

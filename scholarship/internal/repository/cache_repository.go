@@ -12,7 +12,7 @@ type cacheRepository struct {
 }
 
 // Search implements [domain.Repository].
-func (c *cacheRepository) Search(model.ScholarshipFilterDto) {
+func (c *cacheRepository) Search(model.ScholarshipFilterDto) ([]model.ScholarshipResponseDto, error) {
 	panic("unimplemented")
 }
 
