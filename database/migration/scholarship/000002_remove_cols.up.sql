@@ -1,0 +1,9 @@
+ALTER TABLE scholarships
+DROP COLUMN nation, 
+DROP COLUMN specialization,
+DROP COLUMN coverage_type, 
+DROP COLUMN amount, 
+DROP COLUMN include_living, 
+DROP COLUMN min_gpa, 
+DROP COLUMN min_ielts, 
+DROP COLUMN required_exams;

@@ -1,147 +1,179 @@
 package service
 
 import (
-	"crawler/internal/models"
+	"crawler/internal/model"
+	"crawler/internal/publisher"
 	"crawler/internal/repository"
+	"encoding/json"
+	"fmt"
+	"log"
+	"regexp"
+	"strings"
 	"time"
 
-	"github.com/gocolly/colly"
+	"github.com/gocolly/colly/v2"
 )
 
 type Service interface {
-	mockCrawlData()
-	crawlData()
+	CrawlData() error
 }
 
 type service struct {
 	colly      *colly.Collector
 	repository repository.Repository
+	publisher  publisher.ScholarshipPublisher
 }
 
-func NewService(colly *colly.Collector, repository repository.Repository) Service {
-	return &service{colly: colly, repository: repository}
+func NewService(colly *colly.Collector, repository repository.Repository, publisher publisher.ScholarshipPublisher) Service {
+	return &service{colly: colly, repository: repository, publisher: publisher}
 }
 
-func (service *service) crawlData() {
-	service.colly.OnHTML("afuck", func(e *colly.HTMLElement) {
-		e.Request.Visit(e.Attr("fuck"))
+func (service *service) CrawlData() error {
+	var scholarships []model.Scholarship
+
+	scholarships = append(scholarships, service.scrapFromScholars4Dev()...)
+
+	for _, v := range scholarships {
+		// js, err := json.Marshal(v)
+		// if err != nil {
+		// 	log.Fatal("Error: ", err)
+		// }
+		// fmt.Println(i, " : ", string(js))
+
+		scholarship := v
+
+		err := service.repository.InsertScholarship(&scholarship)
+		if err != nil {
+			log.Println("[Crawler] [Service] [Error] insert scholarship error: ", err)
+			return err
+		}
+		service.publisher.PublishScholarshipToESIndex(&scholarship)
+	}
+
+	return nil
+}
+
+func (service *service) scrapFromScholars4Dev() []model.Scholarship {
+	c := service.colly
+
+	var scholarships []model.Scholarship
+
+	reUni := regexp.MustCompile(`(?is)Host Institution\(s\):\s*(.*?)(?:\n|Field|Level)`)
+	reDead := regexp.MustCompile(`(?i)Deadline:\s*(.*?)(?:\n|Course)`)
+	reD := regexp.MustCompile(`\d{1,2} [a-zA-Z]{3} \d{4}`)
+	reNation := regexp.MustCompile(`(?i)Study in:\s*([^\n]+)`)
+	reDescription := regexp.MustCompile(`(?is)Brief description:\s*(.*?)(?:Host\s*Institution)`)
+	reTargetGroup := regexp.MustCompile(`(?is)Target\s*group(?:\(s\))?:\s*(.*?)(?:\n\s*(?:Scholarship\s*value|Scholarship\s*inclusion|Eligibility|$))`)
+
+	dc := c.Clone()
+
+	dc.OnHTML("div.post", func(e *colly.HTMLElement) {
+		item := e.Request.Ctx.GetAny("item").(*model.Scholarship)
+		metaMap := e.Request.Ctx.GetAny("metaMap").(map[string]interface{})
+
+		content := e.ChildText(".entry")
+
+		university := ""
+		matchUni := reUni.FindStringSubmatch(content)
+		if len(matchUni) > 1 {
+			university = strings.TrimSpace(matchUni[1])
+		}
+
+		description := ""
+		matchDescription := reDescription.FindStringSubmatch(content)
+		if len(matchDescription) > 1 {
+			description = strings.TrimSpace(matchDescription[1])
+		}
+
+		targetGroup := ""
+		matchTargetGroup := reTargetGroup.FindStringSubmatch(content)
+		if len(matchTargetGroup) > 1 {
+			targetGroup = strings.TrimSpace(matchTargetGroup[1])
+		}
+
+		metaMap["description"] = description
+		metaMap["target_group"] = targetGroup
+
+		metaBytes, _ := json.Marshal(metaMap)
+		item.Metadata = json.RawMessage(metaBytes)
+		item.University = university
+
+		scholarships = append(scholarships, *item)
 	})
 
-	// service.colly.OnRequest(func(r *colly.Request) {
-	// 	fmt.Println
-	// })
-}
+	c.OnHTML("div.post", func(e *colly.HTMLElement) {
+		id := e.Attr("id")
+		name := e.ChildText("h2 a")
+		link := e.ChildAttr("h2 a", "href")
 
-func (service *service) mockCrawlData() {
-	scholarships := []models.Scholarship{
-		{
-			Id:             "sch-001",
-			Name:           "Presidential Scholarship",
-			University:     "Harvard University",
-			Nation:         "United States",
-			Rank:           "Top 5",
-			Specialization: "Computer Science",
-			CoverageType:   "Full",
-			Amount:         50000.0,
-			IncludesLiving: true,
-			MinGPA:         3.8,
-			MinIELTS:       7.5,
-			RequiredExams:  []string{"GRE", "SAT"},
-			Deadline:       time.Now(),
-		},
-		{
-			Id:             "sch-002",
-			Name:           "Global Excellence Scholarship",
-			University:     "University of Oxford",
-			Nation:         "United Kingdom",
-			Rank:           "Top 10",
-			Specialization: "Data Science",
-			CoverageType:   "Partial",
-			Amount:         25000.0,
-			IncludesLiving: false,
-			MinGPA:         3.6,
-			MinIELTS:       7.0,
-			RequiredExams:  []string{"GMAT"},
-			Deadline:       time.Now(),
-		},
-		{
-			Id:             "sch-003",
-			Name:           "ASEAN Leadership Scholarship",
-			University:     "National University of Singapore (NUS)",
-			Nation:         "Singapore",
-			Rank:           "Top 20",
-			Specialization: "Business Administration",
-			CoverageType:   "Full",
-			Amount:         35000.0,
-			IncludesLiving: true,
-			MinGPA:         3.5,
-			MinIELTS:       6.5,
-			RequiredExams:  []string{},
-			Deadline:       time.Now(),
-		},
-		{
-			Id:             "sch-004",
-			Name:           "MEXT Research Scholarship",
-			University:     "University of Tokyo",
-			Nation:         "Japan",
-			Rank:           "Top 30",
-			Specialization: "Mechanical Engineering",
-			CoverageType:   "Full",
-			Amount:         18000.0,
-			IncludesLiving: true,
-			MinGPA:         3.2,
-			MinIELTS:       6.0,
-			RequiredExams:  []string{"JLPT N2"},
-			Deadline:       time.Now(),
-		},
-		{
-			Id:             "sch-005",
-			Name:           "DAAD Helmut-Schmidt Programme",
-			University:     "LMU Munich",
-			Nation:         "Germany",
-			Rank:           "Top 50",
-			Specialization: "Public Policy",
-			CoverageType:   "Full",
-			Amount:         15000.0,
-			IncludesLiving: true,
-			MinGPA:         3.0,
-			MinIELTS:       6.5,
-			RequiredExams:  []string{},
-			Deadline:       time.Now(),
-		},
-		{
-			Id:             "sch-006",
-			Name:           "International Postgraduate Scholarship",
-			University:     "University of Melbourne",
-			Nation:         "Australia",
-			Rank:           "Top 40",
-			Specialization: "Biomedical Engineering",
-			CoverageType:   "Partial",
-			Amount:         30000.0,
-			IncludesLiving: false,
-			MinGPA:         3.4,
-			MinIELTS:       7.0,
-			RequiredExams:  []string{},
-			Deadline:       time.Now(),
-		},
-		{
-			Id:             "sch-007",
-			Name:           "KAUST Fellowship",
-			University:     "King Abdullah University of Science and Technology",
-			Nation:         "Saudi Arabia",
-			Rank:           "Top 100",
-			Specialization: "Artificial Intelligence",
-			CoverageType:   "Full",
-			Amount:         40000.0,
-			IncludesLiving: true,
-			MinGPA:         3.5,
-			MinIELTS:       6.5,
-			RequiredExams:  []string{"GRE"},
-			Deadline:       time.Now(),
-		},
-	}
+		content := e.ChildText(".entry")
 
-	for _, scholarship := range scholarships {
-		service.repository.InsertScholarship(scholarship)
-	}
+		rawDeadline := ""
+		matchDead := reDead.FindStringSubmatch(content)
+		if len(matchDead) > 1 {
+			rawDeadline = strings.TrimSpace(matchDead[1])
+		}
+		var deadline time.Time
+		cleanDateMatch := reD.FindString(rawDeadline)
+		if cleanDateMatch != "" {
+			parsedTime, err := time.Parse("02 Jan 2006", cleanDateMatch)
+			if err == nil {
+				deadline = parsedTime
+			}
+		}
+
+		ranks := []string{}
+		contentLower := strings.ToLower(content)
+		if strings.Contains(contentLower, "bachelor") || strings.Contains(contentLower, "undergraduate") {
+			ranks = append(ranks, "BACHELOR")
+		}
+		if strings.Contains(contentLower, "master") || strings.Contains(contentLower, "postgraduate") {
+			ranks = append(ranks, "MASTER")
+		}
+		if strings.Contains(contentLower, "phd") || strings.Contains(contentLower, "doctor") || strings.Contains(contentLower, "fellowship") {
+			ranks = append(ranks, "DOCTOR")
+		}
+		if len(ranks) == 0 {
+			ranks = append(ranks, "NON_DEGREE")
+		}
+
+		nation := ""
+		matchNation := reNation.FindStringSubmatch(content)
+		if len(matchNation) > 1 {
+			nation = strings.TrimSpace(matchNation[1])
+		}
+
+		metaMap := map[string]interface{}{
+			"url":          link,
+			"raw_deadline": rawDeadline,
+			"scraped_at":   time.Now().Format(time.RFC3339),
+		}
+
+		item := model.Scholarship{
+			Id:       id,
+			Name:     name,
+			Ranks:    ranks,
+			Nation:   nation,
+			Deadline: deadline,
+		}
+
+		ctx := colly.NewContext()
+		ctx.Put("item", &item)
+		ctx.Put("metaMap", metaMap)
+
+		dc.Request("GET", link, nil, ctx, nil)
+	})
+
+	c.OnRequest(func(r *colly.Request) {
+		fmt.Println("Crawling from: ", r.URL.String())
+	})
+
+	c.OnError(func(_ *colly.Response, err error) {
+		log.Println("[Crawler] [Service] [Error] Error: ", err)
+	})
+
+	targetURL := "https://www.scholars4dev.com/"
+	c.Visit(targetURL)
+
+	return scholarships
 }

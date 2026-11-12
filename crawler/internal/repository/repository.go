@@ -2,13 +2,15 @@ package repository
 
 import (
 	"context"
-	"crawler/internal/models"
+	"crawler/internal/model"
+	"encoding/json"
+	"log"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Repository interface {
-	InsertScholarship(scholarship models.Scholarship) error
+	InsertScholarship(*model.Scholarship) error
 }
 
 type repository struct {
@@ -19,27 +21,27 @@ func NewRepository(dbpool *pgxpool.Pool) Repository {
 	return &repository{dbpool: dbpool}
 }
 
-func (repository *repository) InsertScholarship(scholarship models.Scholarship) error {
-	var newId int
+func (repository *repository) InsertScholarship(scholarship *model.Scholarship) error {
+	var newId string
 	err := repository.dbpool.QueryRow(
 		context.Background(),
 		`
-		INSERT INTO scholarships (
-			name, university, nation, rank, specialization, 
-			coverage_type, amount, include_living, 
-			min_gpa, min_ielts, required_exams, 
-			deadline
-		)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+		INSERT INTO scholarships (name, university, ranks, nation, metadata, deadline)
+		VALUES ($1, $2, $3, $4, $5, $6)
+		RETURNING id
 		`,
-		scholarship.Name, scholarship.University, scholarship.Nation, scholarship.Rank, scholarship.Specialization,
-		scholarship.CoverageType, scholarship.Amount, scholarship.IncludesLiving,
-		scholarship.MinGPA, scholarship.MinIELTS, scholarship.RequiredExams,
-		scholarship.Deadline,
+		scholarship.Name, scholarship.University, scholarship.Ranks, scholarship.Nation, scholarship.Metadata, scholarship.Deadline,
 	).Scan(&newId)
 	if err != nil {
+		log.Println("[Crawler] [Repository] [Error] insert error: ", err)
+		json, _ := json.Marshal(scholarship)
+		log.Println("[Crawler] [Repository] [Error] value failed to json: ", string(json))
 		return err
 	}
+
+	log.Println("[Crawler] [Repository] value id: ", newId)
+
+	scholarship.Id = newId
 
 	return nil
 }

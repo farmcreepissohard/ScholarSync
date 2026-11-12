@@ -8,6 +8,6 @@ RUN go mod download
 
 COPY . ./
 
-RUN go build -v -o . ./
+RUN CGO_ENABLED=0 go build -v -o app ./cmd
 
-CMD ["app"]
+CMD ["./app"]

@@ -16,6 +16,32 @@ services:
             - postgres-server-volume:/var/lib/postgresql
             - ./database/init-dbs.sql:/docker-entrypoint-initdb.d/init-dbs.sql:z
 
+    elastic-search:
+        image: docker.elastic.co/elasticsearch/elasticsearch:9.5.5
+        environment:
+            - discovery.type=single-node
+            - xpack.security.enabled=false
+            - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+        ports:
+            - "9200:9200"
+        volumes:
+            - elastic-search-volume:/usr/share/elasticsearch/data
+        healthcheck:
+            test: ["CMD-SHELL", "curl -s http://localhost:9200 >/dev/null || exit 1"]
+            interval: 10s
+            timeout: 5s
+            retries: 10
+
+    kibana:
+        image: docker.elastic.co/kibana/kibana:9.5.5
+        environment:
+            - ELASTICSEARCH_HOSTS=http://elastic-search:9200
+        ports:
+            - "5601:5601"
+        depends_on:
+            elastic-search:
+                condition: service_healthy
+
     migration-scholarship:
         image: migrate/migrate
         depends_on:
@@ -27,7 +53,68 @@ services:
             - -path=/migrations
             - -database=postgres://user:${POSTGRES_SERVER_PASSWORD}@postgres-server:5432/scholarship_db?sslmode=disable
             - up
-            
+
+    migration-user:
+        image: migrate/migrate
+        depends_on:
+            postgres-server:
+                condition: service_healthy
+        volumes:
+            - ./database/migration/user:/migrations:z
+        command:
+            - -path=/migrations
+            - -database=postgres://user:${POSTGRES_SERVER_PASSWORD}@postgres-server:5432/user_db?sslmode=disable
+            - up
+
+    rabbitmq:
+        image: rabbitmq:4.3.6-management
+        ports:
+            - "5672:5672"
+            - "15672:15672"
+        environment:
+            - RABBITMQ_DEFAULT_USER=user
+            - RABBITMQ_DEFAULT_PASS=${RABBITMQ_PASSWORD}
+        volumes:
+            - rabbitmq-volume:/var/lib/rabbitmq
+        healthcheck:
+            test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+            interval: 10s
+            timeout: 5s
+            retries: 5
+
+
+
+    crawler-service:
+        build: 
+            context: ./crawler
+            dockerfile: Containerfile
+        depends_on:
+            postgres-server:
+                condition: service_healthy
+            rabbitmq:
+                condition: service_healthy
+        environment:
+            - DATABASE_URL=postgres://user:${POSTGRES_SERVER_PASSWORD}@postgres-server:5432/scholarship_db
+            - RABBITMQ_URL=amqp://user:${RABBITMQ_PASSWORD}@rabbitmq:5672
+
+    sync-worker-service:
+        build:
+            context: ./sync-worker
+            dockerfile: Containerfile
+        depends_on:
+            postgres-server:
+                condition: service_started
+            crawler-service:
+                condition: service_started
+            elastic-search:
+                condition: service_healthy
+            rabbitmq:
+                condition: service_healthy
+        environment:
+            - RABBITMQ_URL=amqp://user:${RABBITMQ_PASSWORD}@rabbitmq:5672
+            - ELASTIC_SEARCH_URL=http://elastic-search:9200
 
 volumes:
     postgres-server-volume:
+    elastic-search-volume:
+    rabbitmq-volume:
