@@ -5,4 +5,5 @@ type ScholarshipFilterDto struct {
 	Name       string `json:"name"`
 	University string `json:"university"`
 	Rank       string `json:"rank"`
+	Nation     string `json:"nation"`
 }

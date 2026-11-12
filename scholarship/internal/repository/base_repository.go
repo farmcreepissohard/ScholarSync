@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"fmt"
 	"scholarship/internal/domain"
 	"scholarship/internal/model"
 
@@ -21,6 +22,8 @@ func (b *baseRepository) Search(scholarship model.ScholarshipFilterDto) error {
 		Do(context.Background())
 
 	c := res.Hits.Hits
+
+	fmt.Println("wtf ? ", c)
 
 	if err != nil {
 		return err

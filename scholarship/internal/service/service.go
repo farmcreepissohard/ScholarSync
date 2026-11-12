@@ -10,10 +10,10 @@ type service struct {
 }
 
 // Search implements [domain.Service].
-func (s *service) Search(model.ScholarshipFilterDto) {
+func (s *service) Search(model.ScholarshipFilterDto) (model.ScholarshipFilterDto, error) {
 	panic("unimplemented")
 }
 
 func NewService(repository domain.Repository) domain.Service {
-	return &service{repo: repository}
+	return &service{repository}
 }

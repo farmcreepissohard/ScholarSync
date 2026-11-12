@@ -4,7 +4,10 @@ import (
 	"context"
 	"log"
 	"os"
+	"scholarship/internal/controller"
 	"scholarship/internal/repository"
+	"scholarship/internal/route"
+	"scholarship/internal/service"
 
 	"github.com/elastic/go-elasticsearch/v9"
 	"github.com/redis/go-redis/v9"
@@ -29,5 +32,10 @@ func main() {
 	baseRepo := repository.NewBaseRepository(es)
 	cacheRepo := repository.NewCacheRepository(rdb)
 	repo := repository.NewProxyRepository(cacheRepo, baseRepo)
+	service := service.NewService(repo)
+	controller := controller.NewController(service)
+
+	r := route.SetupRouter(route.RouterDependency{ScholarshipController: controller})
+	r.Run(":8081")
 
 }

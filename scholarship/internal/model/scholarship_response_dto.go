@@ -2,7 +2,7 @@ package model
 
 import "time"
 
-type scholarshipResponseDto struct {
+type ScholarshipResponseDto struct {
 	Id         string    `json:"id"`
 	Name       string    `json:"name"`
 	University string    `json:"university"`
