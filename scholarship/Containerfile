@@ -1,4 +1,4 @@
-FROM golang:1.27.3-alpine3.24
+FROM golang:1.27.3-alpine3.24 AS builder
 
 WORKDIR /app
 
@@ -10,4 +10,11 @@ COPY . ./
 
 RUN CGO_ENABLED=0 go build -v -o app ./cmd
 
+FROM alpine:latest
+
+WORKDIR /root/
+
+COPY --from=builder app ./cmd
+
+EXPOSE 8081
 CMD ["./app"]
