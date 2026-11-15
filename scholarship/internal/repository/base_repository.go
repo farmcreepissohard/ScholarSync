@@ -3,11 +3,14 @@ package repository
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"scholarship/internal/domain"
 	"scholarship/internal/model"
+	"time"
 
 	"github.com/elastic/go-elasticsearch/v9"
 	"github.com/elastic/go-elasticsearch/v9/typedapi/esdsl"
+	"github.com/elastic/go-elasticsearch/v9/typedapi/types"
 )
 
 type baseRepository struct {
@@ -19,27 +22,36 @@ func (b *baseRepository) Search(filter model.ScholarshipFilterDto) ([]model.Scho
 	prepared := b.es.Search().
 		Index("scholarships").
 		Pretty(true)
+
+	var condition []types.QueryVariant
+
 	if filter.Id != "" {
-		prepared.Query(esdsl.NewMatchQuery("id", filter.Id))
+		condition = append(condition, esdsl.NewTermQuery("id.keyword", esdsl.NewFieldValue().String(filter.Id)))
+		// condition = append(condition, esdsl.NewMatchQuery("id", filter.Id))
 	}
 	if filter.Name != "" {
-		prepared.Query(esdsl.NewMatchQuery("name", filter.Name))
+		condition = append(condition, esdsl.NewMatchQuery("name", filter.Name))
 	}
 	if filter.Nation != "" {
-		prepared.Query(esdsl.NewMatchQuery("nation", filter.Nation))
+		condition = append(condition, esdsl.NewMatchQuery("nation", filter.Nation))
 	}
 	if filter.Rank != "" {
-		prepared.Query(esdsl.NewMatchQuery("rank", filter.Rank))
+		condition = append(condition, esdsl.NewMatchQuery("ranks", filter.Rank))
 	}
 	if filter.University != "" {
-		prepared.Query(esdsl.NewMatchQuery("university", filter.University))
+		condition = append(condition, esdsl.NewMatchQuery("university", filter.University))
+	}
+	if !filter.Deadline.IsZero() {
+		condition = append(condition, esdsl.NewDateRangeQuery("deadline").Gte(filter.Deadline.Format(time.RFC3339)))
 	}
 
-	res, err := prepared.
-		Do(context.Background())
+	res, err := prepared.Query(esdsl.NewBoolQuery().Must(condition...)).Do(context.Background())
 	if err != nil {
 		return nil, err
 	}
+
+	fmt.Println("res: ", res)
+	fmt.Println("total: ", res.Hits.Total.Value)
 
 	var scholarships []model.ScholarshipResponseDto
 
