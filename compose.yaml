@@ -114,6 +114,18 @@ services:
             - RABBITMQ_URL=amqp://user:${RABBITMQ_PASSWORD}@rabbitmq:5672
             - ELASTIC_SEARCH_URL=http://elastic-search:9200
 
+    scholarship-service:
+        build:
+            context: ./scholarship
+            dockerfile: Containerfile
+        depends_on:
+            postgres-server:
+                condition: service_started
+            elastic-search:
+                condition: service_healthy
+            rabbitmq:
+                condition: service_healthy
+
 volumes:
     postgres-server-volume:
     elastic-search-volume:
