@@ -26,8 +26,8 @@ func (b *baseRepository) Search(filter model.ScholarshipFilterDto) ([]model.Scho
 	var condition []types.QueryVariant
 
 	if filter.Id != "" {
-
-		condition = append(condition, esdsl.NewTermQuery("id", esdsl.NewFieldValue().String(filter.Id)))
+		condition = append(condition, esdsl.NewTermQuery("id.keyword", esdsl.NewFieldValue().String(filter.Id)))
+		// condition = append(condition, esdsl.NewMatchQuery("id", filter.Id))
 	}
 	if filter.Name != "" {
 		condition = append(condition, esdsl.NewMatchQuery("name", filter.Name))
@@ -50,7 +50,8 @@ func (b *baseRepository) Search(filter model.ScholarshipFilterDto) ([]model.Scho
 		return nil, err
 	}
 
-	fmt.Println(res)
+	fmt.Println("res: ", res)
+	fmt.Println("total: ", res.Hits.Total.Value)
 
 	var scholarships []model.ScholarshipResponseDto
 
