@@ -8,12 +8,16 @@ RUN go mod download
 
 COPY . ./
 
-RUN CGO_ENABLED=0 go build -v -o app ./cmd
+RUN CGO_ENABLED=0 go build -o sync-worker ./cmd
+
+
+
+
 
 FROM alpine:latest
 
-WORKDIR /root/
+WORKDIR /app
 
-COPY --from=builder app ./cmd
+COPY --from=builder app/sync-worker ./
 
-CMD ["./app"]
+CMD ["./sync-worker"]
