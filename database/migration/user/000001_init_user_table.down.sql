@@ -1,0 +1,2 @@
+DROP TABLE IF EXISTS account_password;
+DROP TABLE IF EXISTS users;
