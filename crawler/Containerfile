@@ -8,12 +8,16 @@ RUN go mod download
 
 COPY . ./
 
-RUN CGO_ENABLED=0 GOOS=linux go build -v -o app ./cmd
+RUN CGO_ENABLED=0 GOOS=linux go build -o crawler ./cmd
+
+
+
+
 
 FROM alpine:latest
 
-WORKDIR /root/
+WORKDIR /app
 
-COPY --from=builder app ./cmd
+COPY --from=builder /app/crawler ./
 
-CMD ["./app"]
+CMD ["./crawler"]
