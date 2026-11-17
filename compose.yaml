@@ -82,6 +82,26 @@ services:
             timeout: 5s
             retries: 5
 
+    rustfs:
+        image: deocker.io/rustfs/rustfs:latest
+        user: "0:0"
+        ports:
+            - "9000:9000"
+            - "9001:9001"
+        environment:
+            - RUSTFS_ACCESS_KEY=${RUSTFS_ACCESS_KEY}
+            - RUSTFS_SECRET_KEY=${RUSTFS_SECRET_KEY}
+            - RUSTFS_ADDRESS=:9000
+            - RUSTFS_CONSOLE_ADDRESS=:9001
+            - RUSTFS_CONSOLE_ENABLE=true
+        volumes: 
+            - rustfs-volume:/data
+        healthcheck:
+            test: ["CMD-SHELL", "curl -f http://localhost:9000/health || exit 1"]
+            interval: 10s
+            timeout: 5s
+            retries: 5
+
 
 
     crawler-service:
@@ -114,7 +134,20 @@ services:
             - RABBITMQ_URL=amqp://user:${RABBITMQ_PASSWORD}@rabbitmq:5672
             - ELASTIC_SEARCH_URL=http://elastic-search:9200
 
+    scholarship-service:
+        build:
+            context: ./scholarship
+            dockerfile: Containerfile
+        depends_on:
+            postgres-server:
+                condition: service_started
+            elastic-search:
+                condition: service_healthy
+            rabbitmq:
+                condition: service_healthy
+
 volumes:
     postgres-server-volume:
     elastic-search-volume:
     rabbitmq-volume:
+    rustfs-volume:
