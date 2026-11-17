@@ -1,0 +1,5 @@
+.git/
+.env
+*.log
+docker-compose.yml
+README.md
