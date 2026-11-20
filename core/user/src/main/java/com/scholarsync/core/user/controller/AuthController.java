@@ -42,6 +42,7 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     public void logout(@AuthenticationPrincipal AuthPrinciple currentUser) {
         authService.revokedAllToken(currentUser.userId(), currentUser.sessionId());
     }
