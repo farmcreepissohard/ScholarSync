@@ -138,6 +138,8 @@ services:
         build:
             context: ./scholarship
             dockerfile: Containerfile
+        ports:
+            - "8081:8081"
         depends_on:
             postgres-server:
                 condition: service_started
@@ -150,6 +152,8 @@ services:
         build:
             context: ./core/user
             dockerfile: Containerfile
+        ports:
+            - "8080:8080"
         depends_on:
             - postgres-server:
                 condition: service_started
