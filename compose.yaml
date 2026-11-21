@@ -89,8 +89,8 @@ services:
             - "9000:9000"
             - "9001:9001"
         environment:
-            - RUSTFS_ACCESS_KEY=${RUSTFS_ACCESS_KEY}
-            - RUSTFS_SECRET_KEY=${RUSTFS_SECRET_KEY}
+            - RUSTFS_ACCESS_KEY=${S3_ACCESS_KEY}
+            - RUSTFS_SECRET_KEY=${S3_SECRET_KEY}
             - RUSTFS_ADDRESS=:9000
             - RUSTFS_CONSOLE_ADDRESS=:9001
             - RUSTFS_CONSOLE_ENABLE=true
@@ -145,6 +145,20 @@ services:
                 condition: service_healthy
             rabbitmq:
                 condition: service_healthy
+
+    core-service:
+        build:
+            context: ./core/user
+            dockerfile: Containerfile
+        depends_on:
+            - postgres-server:
+                condition: service_started
+            - rustfs:
+                condition: service_healthy
+        environment:
+            - S3_ACCESS_KEY=${S3_ACCESS_KEY}
+            - S3_SECRET_KEY=${S3_SECRET_KEY}
+            - S3_BUCKET=${S3_BUCKET}
 
 volumes:
     postgres-server-volume:
