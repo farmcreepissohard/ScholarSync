@@ -78,7 +78,7 @@ public class AuthService {
     public AuthPayload refresh(TokenRefreshRequest request) {
         String refreshToken = request.refreshToken();
 
-        if (refreshToken == null || refreshToken.isEmpty()) {
+        if (refreshToken == null || refreshToken.isBlank()) {
             throw new IllegalArgumentException("missing refresh token");
         }
 
@@ -89,12 +89,22 @@ public class AuthService {
 
         int updatedRows = authRepo.revokeToken(userId, tokenId, sessionId);
         if (updatedRows == 0) {
-            int revokedCount = updatedRows = authRepo.revokedFamilyToken(sessionId);
+            int revokedCount = authRepo.revokedFamilyToken(userId, sessionId);
             log.warn("[SECURITY] Reuse token detected! Session: {}, newly revoked tokens: {}", sessionId, revokedCount);
             throw new BaseException(ErrorCode.BAD_REFRESH);
         }
 
         return issueTokens(userId, sessionId, ErrorCode.BAD_REFRESH);
+    }
+
+    public void revokedAllToken(UUID userId, UUID sessionId) {
+        if (userId == null) {
+            throw new IllegalArgumentException("missing user id");
+        }
+        if (sessionId == null) {
+            throw new IllegalArgumentException("missing session id");
+        }
+        authRepo.revokedFamilyToken(userId, sessionId);
     }
 
     private AuthPayload issueTokens(UUID userId, UUID sessionId, ErrorCode fallbackError) {

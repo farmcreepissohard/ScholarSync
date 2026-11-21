@@ -1,5 +1,8 @@
 package com.scholarsync.core.user.controller;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -9,13 +12,11 @@ import com.scholarsync.core.user.dto.api.AuthPayload;
 import com.scholarsync.core.user.dto.api.LoginRequest;
 import com.scholarsync.core.user.dto.api.PasswordRegisterRequest;
 import com.scholarsync.core.user.dto.api.TokenRefreshRequest;
+import com.scholarsync.core.user.dto.server.AuthPrinciple;
 import com.scholarsync.core.user.service.AuthService;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-
-import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.PostMapping;
 
 @RestController
 @RequiredArgsConstructor
@@ -39,4 +40,11 @@ public class AuthController {
     public AuthPayload refresh(@RequestBody TokenRefreshRequest request) {
         return authService.refresh(request);
     }
+
+    @PostMapping("/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void logout(@AuthenticationPrincipal AuthPrinciple currentUser) {
+        authService.revokedAllToken(currentUser.userId(), currentUser.sessionId());
+    }
+
 }
