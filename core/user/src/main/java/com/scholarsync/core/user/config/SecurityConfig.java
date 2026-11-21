@@ -1,6 +1,7 @@
 package com.scholarsync.core.user.config;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 import java.util.UUID;
 
 import javax.crypto.spec.SecretKeySpec;
@@ -64,7 +65,12 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/v1/auth/**", "/ping").permitAll()
+                        .requestMatchers(
+                                "/api/v1/auth/login",
+                                "/api/v1/auth/register",
+                                "/api/v1/auth/refresh",
+                                "/ping")
+                        .permitAll()
                         .anyRequest().authenticated())
                 // .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))
                 .oauth2ResourceServer(
@@ -83,7 +89,7 @@ public class SecurityConfig {
                 UUID sessionId = UUID.fromString(jwt.getClaimAsString("sid"));
                 AuthPrinciple principle = new AuthPrinciple(userId, sessionId);
 
-                return new UsernamePasswordAuthenticationToken(principle, jwt);
+                return new UsernamePasswordAuthenticationToken(principle, jwt, Collections.emptyList());
             } catch (IllegalArgumentException | NullPointerException ex) {
                 throw new BadCredentialsException("Invalid token claims", ex);
             }
