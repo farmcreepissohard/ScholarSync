@@ -19,8 +19,10 @@ public class FileRepository {
         String sql = """
                     INSERT INTO files (user_id, file_hash)
                     VALUES (:user_id, :file_hash)
+                    ON CONFLICT (user_id, file_hash)
+                    DO UPDATE SET created_at = NOW()
+                    WHERE object_key IS NULL
                     RETURNING id
-                    ON CONFLICT DO NOTHING
                 """;
 
         return jdbcClient.sql(sql)
@@ -42,6 +44,19 @@ public class FileRepository {
                 .param("user_id", userId)
                 .param("file_id", fileId)
                 .param("object_key", objectKey)
+                .update();
+    }
+
+    public int deleteFileSeat(UUID userId, UUID fileId) {
+        String sql = """
+                DELETE FROM files
+                WHERE user_id = :user_id
+                    AND id = :file_id
+                """;
+
+        return jdbcClient.sql(sql)
+                .param("user_id", userId)
+                .param("file_id", fileId)
                 .update();
     }
 }

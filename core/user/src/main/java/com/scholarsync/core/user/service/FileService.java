@@ -6,7 +6,6 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.UUID;
 
-import org.apache.logging.log4j.util.InternalException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -22,35 +21,54 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class FileService {
     private final FileRepository fileRepository;
-    private final RustfsStorageService storageService;
+    private final StorageService storageService;
 
-    public void handleUploadFile(UUID userId, MultipartFile file) {
+    public UUID handleUploadFile(UUID userId, MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new BaseException(ErrorCode.FILE_INVALID);
+        }
+
+        byte[] fileBytes = readBytes(file);
+        if (!isValidPdf(fileBytes)) {
+            throw new BaseException(ErrorCode.FILE_INVALID);
+        }
+
+        String fileHash = sha256Hex(fileBytes);
+
+        UUID fileId = fileRepository.insertFileSeat(userId, fileHash)
+                .orElseThrow(() -> new BaseException(ErrorCode.FILE_SAME_EXISTED));
+
+        String objectKey = String.format("cvs/%s/%s.pdf", userId, fileId);
+        boolean uploadedToStorage = false;
+
         try {
-            byte[] fileBytes;
-            fileBytes = file.getBytes();
-
-            if (!isValidPdf(fileBytes)) {
-                throw new BaseException(ErrorCode.FILE_INVALID);
-            }
-
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            String fileHash = HexFormat.of().formatHex(digest.digest(fileBytes));
-
-            UUID fileId = fileRepository.insertFileSeat(userId, fileHash)
-                    .orElseThrow(() -> new BaseException(ErrorCode.FILE_SAME_EXISTED));
-
-            String objectKey = String.format("cvs/%s/%s.pdf", userId, fileId);
             storageService.uploadPdf(objectKey, fileBytes);
+            uploadedToStorage = true;
 
             int updatedRow = fileRepository.completeFile(userId, fileId, objectKey);
             if (updatedRow == 0) {
-                throw new InternalException("Something went wrong, please try again later");
+                throw new IllegalStateException("File seat vanished before completion: " + fileId);
             }
 
-        } catch (IOException exception) {
-            throw new BaseException(ErrorCode.FILE_READ_BYTE);
-        } catch (NoSuchAlgorithmException exception) {
-            throw new BaseException(ErrorCode.FILE_ALGORITHM);
+            return fileId;
+        } catch (RuntimeException ex) {
+            rollbackUpload(userId, fileId, objectKey, uploadedToStorage);
+            throw ex;
+        }
+    }
+
+    private void rollbackUpload(UUID userId, UUID fileId, String objectKey, boolean uploadedToStorage) {
+        if (uploadedToStorage) {
+            try {
+                storageService.deleteFile(objectKey);
+            } catch (Exception s3Ex) {
+                log.error("[CLEANUP] Failed to delete orphaned object {}: {}", objectKey, s3Ex.getMessage());
+            }
+        }
+        try {
+            fileRepository.deleteFileSeat(userId, fileId);
+        } catch (Exception dbEx) {
+            log.error("[CLEANUP] Failed to delete orphaned DB seat {}: {}", fileId, dbEx.getMessage());
         }
     }
 
@@ -61,5 +79,22 @@ public class FileService {
                 && bytes[2] == 0x44 // D
                 && bytes[3] == 0x46 // F
                 && bytes[4] == 0x2D; // -
+    }
+
+    private String sha256Hex(byte[] bytes) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(digest.digest(bytes));
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException("SHA-256 algorithm not available");
+        }
+    }
+
+    private byte[] readBytes(MultipartFile file) {
+        try {
+            return file.getBytes();
+        } catch (IOException exception) {
+            throw new BaseException(ErrorCode.FILE_READ_BYTE);
+        }
     }
 }
