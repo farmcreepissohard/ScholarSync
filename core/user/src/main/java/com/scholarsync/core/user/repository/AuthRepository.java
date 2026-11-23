@@ -87,17 +87,19 @@ public class AuthRepository {
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public int revokedFamilyToken(UUID sessionId) {
+    public int revokedFamilyToken(UUID userId, UUID sessionId) {
         String sql = """
                     UPDATE refresh_tokens
                     SET is_revoke = TRUE,
                         updated_at = NOW()
                     WHERE session_id = :session_id
+                        AND user_id = :user_id
                         AND is_revoke = FALSE
                 """;
 
         return jdbcClient.sql(sql)
                 .param("session_id", sessionId)
+                .param("user_id", userId)
                 .update();
     }
 }

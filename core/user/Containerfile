@@ -1,0 +1,30 @@
+FROM eclipse-temurin:21-jdk-jammy AS builder
+
+WORKDIR /build
+
+COPY pom.xml mvnw ./
+COPY .mvn .mvn
+COPY src ./src
+
+RUN ./mvnw clean package -DskipTests -B
+
+RUN java -Djarmode=tools -jar target/*.jar extract --layers --launcher --destination /extracted
+
+FROM eclipse-temurin:21-jre-jammy
+
+RUN groupadd -r appuser && useradd -r -g appuser -d /app appuser
+
+WORKDIR /app
+
+COPY --from=builder /extracted/dependencies/ ./
+COPY --from=builder /extracted/spring-boot-loader/ ./
+COPY --from=builder /extracted/snapshot-dependencies/ ./
+COPY --from=builder /extracted/application/ ./
+
+USER appuser
+
+EXPOSE 8080
+
+ENV JAVA_OPTS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -XX:+UseG1GC"
+
+ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS org.springframework.boot.loader.launch.JarLauncher"]
