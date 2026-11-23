@@ -1,4 +1,4 @@
-FROM eclipse-temurin:latest-jdk-jammy AS builder
+FROM eclipse-temurin:21-jdk-jammy AS builder
 
 WORKDIR /build
 
@@ -8,9 +8,9 @@ COPY src ./src
 
 RUN ./mvnw clean package -DskipTests -B
 
-RUN java -Djarmode=layertools -jar target/*.jar extract --destination /extracted
+RUN java -Djarmode=tools -jar target/*.jar extract --layers --launcher --destination /extracted
 
-FROM eclipse-temurin:latest-jre-jammy
+FROM eclipse-temurin:21-jre-jammy
 
 RUN groupadd -r appuser && useradd -r -g appuser -d /app appuser
 

@@ -21,8 +21,12 @@ func main() {
 	})
 	defer rdb.Close()
 
+	esUrl := os.Getenv("ELASTIC_SEARCH_URL")
+	if esUrl == "" {
+		log.Fatal("Missing elastic search url")
+	}
 	es, err := elasticsearch.NewTyped(
-		elasticsearch.WithAddresses("http://localhost:9200"),
+		elasticsearch.WithAddresses(esUrl),
 	)
 	if err != nil {
 		log.Fatal(err)

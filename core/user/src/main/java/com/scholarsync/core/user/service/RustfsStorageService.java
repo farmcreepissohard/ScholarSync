@@ -2,11 +2,11 @@ package com.scholarsync.core.user.service;
 
 import java.time.Duration;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import jakarta.annotation.PostConstruct;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -20,13 +20,21 @@ import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class RustfsStorageService implements StorageService {
 
     private final S3Client s3Client;
     private final S3Presigner s3Presigner;
     private final String bucket;
+
+    public RustfsStorageService(
+            S3Client s3Client,
+            S3Presigner s3Presigner,
+            @Value("${storage.s3.bucket}") String bucket) {
+        this.s3Client = s3Client;
+        this.s3Presigner = s3Presigner;
+        this.bucket = bucket;
+    }
 
     @PostConstruct
     public void ensureBucketExists() {
