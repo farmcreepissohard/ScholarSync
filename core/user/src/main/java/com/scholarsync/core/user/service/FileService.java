@@ -9,12 +9,14 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.scholarsync.core.user.dto.server.ExtractedProfile;
 import com.scholarsync.core.user.error.ErrorCode;
 import com.scholarsync.core.user.error.exceptions.BaseException;
 import com.scholarsync.core.user.repository.FileRepository;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import tools.jackson.databind.ObjectMapper;
 
 @Service
 @RequiredArgsConstructor
@@ -22,6 +24,7 @@ import lombok.extern.slf4j.Slf4j;
 public class FileService {
     private final FileRepository fileRepository;
     private final StorageService storageService;
+    private final PdfParserService pdfParserService;
 
     public UUID handleUploadFile(UUID userId, MultipartFile file) {
         if (file == null || file.isEmpty()) {
@@ -45,7 +48,10 @@ public class FileService {
             storageService.uploadPdf(objectKey, fileBytes);
             uploadedToStorage = true;
 
-            int updatedRow = fileRepository.completeFile(userId, fileId, objectKey);
+            ExtractedProfile profile = pdfParserService.parse(fileBytes);
+            String profileJson = profileToPdf(profile);
+
+            int updatedRow = fileRepository.completeFile(userId, fileId, objectKey, profileJson);
             if (updatedRow == 0) {
                 throw new IllegalStateException("File seat vanished before completion: " + fileId);
             }
@@ -96,5 +102,11 @@ public class FileService {
         } catch (IOException exception) {
             throw new BaseException(ErrorCode.FILE_READ_BYTE);
         }
+    }
+
+    private String profileToPdf(ExtractedProfile profile) {
+        ObjectMapper mapper = new ObjectMapper();
+        String json = mapper.writeValueAsString(profile);
+        return json;
     }
 }

@@ -102,6 +102,15 @@ services:
             timeout: 5s
             retries: 5
 
+    api-gateway:
+        image: nginx:1.31.10-alpine
+        ports:
+            - "8000:80"
+        volumes:
+            - ./api-gateway/nginx.conf:/etc/nginx/nginx.conf:ro,z
+        depends_on:
+            - core-service
+            - scholarship-service
 
 
     crawler-service:
@@ -140,6 +149,8 @@ services:
             dockerfile: Containerfile
         ports:
             - "8081:8081"
+        expose:
+            - "8081"
         depends_on:
             postgres-server:
                 condition: service_started
@@ -158,6 +169,8 @@ services:
             dockerfile: Containerfile
         ports:
             - "8080:8080"
+        expose:
+            - "8080"
         depends_on:
             postgres-server:
                 condition: service_started

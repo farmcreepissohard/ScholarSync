@@ -32,10 +32,11 @@ public class FileRepository {
                 .optional();
     }
 
-    public int completeFile(UUID userId, UUID fileId, String objectKey) {
+    public int completeFile(UUID userId, UUID fileId, String objectKey, String extractedProfile) {
         String sql = """
                     UPDATE files
-                    SET object_key = :object_key
+                    SET object_key = :object_key,
+                        extracted_profile = :extracted_profile
                     WHERE user_id = :user_id
                         AND id = :file_id
                 """;
@@ -44,6 +45,7 @@ public class FileRepository {
                 .param("user_id", userId)
                 .param("file_id", fileId)
                 .param("object_key", objectKey)
+                .param("extracted_profile", extractedProfile)
                 .update();
     }
 
