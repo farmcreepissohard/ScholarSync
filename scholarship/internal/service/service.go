@@ -9,6 +9,11 @@ type service struct {
 	repo domain.Repository
 }
 
+// Match implements [domain.Service].
+func (s *service) Match(dto model.MatchRequestDto) ([]model.ScholarshipResponseDto, error) {
+	return s.repo.Match(dto)
+}
+
 // Search implements [domain.Service].
 func (s *service) Search(dto model.ScholarshipFilterDto) ([]model.ScholarshipResponseDto, error) {
 	return s.repo.Search(dto)

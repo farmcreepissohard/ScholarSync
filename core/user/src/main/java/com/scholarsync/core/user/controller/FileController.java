@@ -1,5 +1,8 @@
 package com.scholarsync.core.user.controller;
 
+import java.util.List;
+import java.util.UUID;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -12,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.scholarsync.core.user.dto.server.AuthPrinciple;
+import com.scholarsync.core.user.dto.server.MatchResponse;
 import com.scholarsync.core.user.service.FileService;
 
 import lombok.RequiredArgsConstructor;
@@ -33,10 +37,12 @@ public class FileController {
         return fileService.handleUploadFile(currentUser.userId(), file).toString();
     }
 
-    @GetMapping("/match/{id}")
-    public void matchProfileScholarship(@PathVariable Long id) {
-        // TODO: process POST request
-
+    @GetMapping("/{id}/matches")
+    public List<MatchResponse> matchProfileScholarship(
+            @AuthenticationPrincipal AuthPrinciple currentUser,
+            @PathVariable UUID id,
+            @RequestParam(defaultValue = "20") int limit) {
+        return fileService.matchScholarship(currentUser.userId(), id, limit);
     }
 
 }

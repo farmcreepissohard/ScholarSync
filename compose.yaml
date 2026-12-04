@@ -176,7 +176,10 @@ services:
                 condition: service_started
             rustfs:
                 condition: service_healthy
+            scholarship-service:
+                condition: service healthy
         environment:
+            - SCHOLARSHIP_SERVICE_URL=http://scholarship-service:8081
             - JWT_SECRET=${JWT_SECRET}
             - DATABASE_URL=jdbc:postgresql://postgres-server:5432/user_db
             - DATABASE_USER=user

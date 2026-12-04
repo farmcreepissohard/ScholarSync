@@ -39,7 +39,7 @@ func main() {
 	service := service.NewService(repo)
 	controller := controller.NewController(service)
 
-	r := route.SetupRouter(route.RouterDependency{ScholarshipController: controller})
+	r := route.SetupRouter(route.RouterDependency{Controller: controller})
 	r.Run(":8081")
 
 }
