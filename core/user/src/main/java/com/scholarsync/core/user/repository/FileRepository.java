@@ -61,4 +61,20 @@ public class FileRepository {
                 .param("file_id", fileId)
                 .update();
     }
+
+    public Optional<String> getRawExtractedFile(UUID userId, UUID fileId) {
+        String sql = """
+                SELECT extracted_profile::TEXT
+                FROM files
+                WHERE user_id = :user_id
+                    AND id = :file_id
+                    AND extracted_profile IS NOT NULL
+                """;
+
+        return jdbcClient.sql(sql)
+                .param("user_id", userId)
+                .param("file_id", fileId)
+                .query(String.class)
+                .optional();
+    }
 }

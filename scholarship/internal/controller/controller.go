@@ -31,3 +31,19 @@ func (con *Controller) QueryScholarship(c *gin.Context) {
 
 	c.JSON(http.StatusOK, gin.H{"scholarships": res})
 }
+
+func (con *Controller) MatchScholarship(c *gin.Context) {
+	var req model.MatchRequestDto
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	res, err := con.service.Match(req)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"scholarships": res})
+}

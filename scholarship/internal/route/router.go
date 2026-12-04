@@ -7,13 +7,14 @@ import (
 )
 
 type RouterDependency struct {
-	ScholarshipController *controller.Controller
+	Controller *controller.Controller
 }
 
 func SetupRouter(deps RouterDependency) *gin.Engine {
 	r := gin.Default()
 
-	ScholarshipRoute(r, deps.ScholarshipController)
+	ScholarshipRoute(r, deps.Controller)
+	InternalRoute(r, deps.Controller)
 
 	return r
 }

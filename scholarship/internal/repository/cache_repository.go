@@ -11,6 +11,11 @@ type cacheRepository struct {
 	redisClient *redis.Client
 }
 
+// Match implements [domain.Repository].
+func (c *cacheRepository) Match(model.MatchRequestDto) ([]model.ScholarshipResponseDto, error) {
+	panic("unimplemented")
+}
+
 // Search implements [domain.Repository].
 func (c *cacheRepository) Search(model.ScholarshipFilterDto) ([]model.ScholarshipResponseDto, error) {
 	panic("unimplemented")

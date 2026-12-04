@@ -10,6 +10,11 @@ type proxyRepository struct {
 	base  domain.Repository
 }
 
+// Match implements [domain.Repository].
+func (p *proxyRepository) Match(model.MatchRequestDto) ([]model.ScholarshipResponseDto, error) {
+	panic("unimplemented")
+}
+
 // Search implements [domain.Repository].
 func (p *proxyRepository) Search(model.ScholarshipFilterDto) ([]model.ScholarshipResponseDto, error) {
 	panic("unimplemented")

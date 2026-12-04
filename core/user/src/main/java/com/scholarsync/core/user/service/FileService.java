@@ -4,12 +4,17 @@ import java.io.IOException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.UUID;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
+import com.scholarsync.core.user.client.ScholarshipClient;
 import com.scholarsync.core.user.dto.server.ExtractedProfile;
+import com.scholarsync.core.user.dto.server.MatchResponse;
 import com.scholarsync.core.user.error.ErrorCode;
 import com.scholarsync.core.user.error.exceptions.BaseException;
 import com.scholarsync.core.user.repository.FileRepository;
@@ -25,6 +30,7 @@ public class FileService {
     private final FileRepository fileRepository;
     private final StorageService storageService;
     private final PdfParserService pdfParserService;
+    private final ScholarshipClient scholarshipClient;
 
     public UUID handleUploadFile(UUID userId, MultipartFile file) {
         if (file == null || file.isEmpty()) {
@@ -61,6 +67,15 @@ public class FileService {
             rollbackUpload(userId, fileId, objectKey, uploadedToStorage);
             throw ex;
         }
+    }
+
+    public List<MatchResponse> matchScholarship(UUID userId, UUID id, int limit) {
+        String json = fileRepository.getRawExtractedFile(userId, id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "CV profile not found"));
+
+        ObjectMapper mapper = new ObjectMapper();
+        ExtractedProfile profile = mapper.readValue(json, ExtractedProfile.class);
+        return scholarshipClient.matchScholarships(profile, limit);
     }
 
     private void rollbackUpload(UUID userId, UUID fileId, String objectKey, boolean uploadedToStorage) {
