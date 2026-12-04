@@ -1,5 +1,11 @@
 # ScholarSync
 
+![Java](https://img.shields.io/badge/Java-21-orange.svg)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.x-brightgreen.svg)
+![Gin](https://img.shields.io/badge/Gin-v1.12.0-blue.svg)
+![Golang](https://img.shields.io/badge/Go-1.27-blue.svg)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED.svg)
+
 **ScholarSync** is a microservices-based scholarship aggregation, search, and personalized recommendation platform. It allows users to upload their CV in PDF format, and matches them against indexed scholarships using Elasticsearch.
 
 ---
